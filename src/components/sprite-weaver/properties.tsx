@@ -46,26 +46,26 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
 
   const handleRectChange = (field: keyof Rect, value: string) => {
     const numValue = parseInt(value, 10);
-    if (isNaN(numValue)) {
-      // Don't update if the input is not a valid number
+    if (isNaN(numValue) || !selectedSprite) {
       return;
     }
-    
-    const { rect } = selectedSprite;
-    let validatedValue = numValue;
 
-    // Apply clamping logic based on the field being changed
+    const newRect = { ...selectedSprite.rect };
+    newRect[field] = numValue;
+
+    // Clamp values to stay within image bounds
     if (field === 'x') {
-      validatedValue = Math.max(0, Math.min(numValue, imageSize.width - rect.width));
+      newRect.x = Math.max(0, Math.min(newRect.x, imageSize.width - newRect.width));
     } else if (field === 'y') {
-      validatedValue = Math.max(0, Math.min(numValue, imageSize.height - rect.height));
+      newRect.y = Math.max(0, Math.min(newRect.y, imageSize.height - newRect.height));
     } else if (field === 'width') {
-      validatedValue = Math.max(1, Math.min(numValue, imageSize.width - rect.x));
+      newRect.width = Math.max(1, Math.min(newRect.width, imageSize.width - newRect.x));
     } else if (field === 'height') {
-      validatedValue = Math.max(1, Math.min(numValue, imageSize.height - rect.y));
+      newRect.height = Math.max(1, Math.min(newRect.height, imageSize.height - newRect.y));
     }
-
-    onUpdateSpriteRect(selectedSprite.id, { [field]: validatedValue });
+    
+    // Pass only the changed field for a controlled update
+    onUpdateSpriteRect(selectedSprite.id, { [field]: newRect[field] });
   };
   
   const handlePivotChange = (axis: 'x' | 'y', value: string) => {
@@ -80,8 +80,7 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   }
   
   const setPivotWithPreset = (preset: PivotPreset) => {
-    const newPivot = getPivotCoords(preset, selectedSprite.rect);
-    onUpdateSprite(selectedSprite.id, { pivot: newPivot });
+    onSetPivot(selectedSprite.id, preset);
   };
 
   return (

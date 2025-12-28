@@ -76,7 +76,11 @@ export function Workspace({
 
     if (activeTool === 'select' && action === 'move' && !spriteId) {
         onSelectSprite(null);
-        setDragInfo({ action: 'create', startMouse: mousePos, startRect: { x: mousePos.x, y: mousePos.y, width: 0, height: 0 }});
+        const clampedMousePos = {
+          x: Math.max(0, Math.min(mousePos.x, imageSize.width)),
+          y: Math.max(0, Math.min(mousePos.y, imageSize.height)),
+        };
+        setDragInfo({ action: 'create', startMouse: clampedMousePos, startRect: { x: clampedMousePos.x, y: clampedMousePos.y, width: 0, height: 0 }});
         return;
     }
 
@@ -111,39 +115,35 @@ export function Workspace({
     if (dragInfo.action === 'create') {
         const { startMouse } = dragInfo;
 
-        const clampedStartMouse = {
-          x: clamp(startMouse.x, 0, imageSize.width),
-          y: clamp(startMouse.y, 0, imageSize.height),
-        };
         const clampedCurrentMouse = {
           x: clamp(mousePos.x, 0, imageSize.width),
           y: clamp(mousePos.y, 0, imageSize.height),
         };
 
         const newRect: Rect = {
-            x: Math.min(clampedStartMouse.x, clampedCurrentMouse.x),
-            y: Math.min(clampedStartMouse.y, clampedCurrentMouse.y),
-            width: Math.abs(clampedCurrentMouse.x - clampedStartMouse.x),
-            height: Math.abs(clampedCurrentMouse.y - clampedStartMouse.y),
+            x: Math.min(startMouse.x, clampedCurrentMouse.x),
+            y: Math.min(startMouse.y, clampedCurrentMouse.y),
+            width: Math.abs(clampedCurrentMouse.x - startMouse.x),
+            height: Math.abs(clampedCurrentMouse.y - startMouse.y),
         }
         setDragInfo(d => d ? {...d, newRect } : null);
         return;
     }
     
-    const { action, spriteId, startRect } = dragInfo;
+    const { action, spriteId, startRect, startMouse } = dragInfo;
     
     if (!spriteId) return;
     
-    const dx = mousePos.x - startRect.x - (mousePos.x - dragInfo.startMouse.x - startRect.x);
-    const dy = mousePos.y - startRect.y - (mousePos.y - dragInfo.startMouse.y - startRect.y);
+    const dx = mousePos.x - startMouse.x;
+    const dy = mousePos.y - startMouse.y;
     
     let newRect: Partial<Rect> = {};
 
     switch (action) {
       case 'move':
         newRect = { 
-          x: clamp(startRect.x + mousePos.x - dragInfo.startMouse.x, 0, imageSize.width - startRect.width),
-          y: clamp(startRect.y + mousePos.y - dragInfo.startMouse.y, 0, imageSize.height - startRect.height)
+          x: clamp(startRect.x + dx, 0, imageSize.width - startRect.width),
+          y: clamp(startRect.y + dy, 0, imageSize.height - startRect.height)
         };
         break;
       case 'resize-tl':
@@ -209,7 +209,14 @@ export function Workspace({
   const handleMouseUp = useCallback(() => {
     if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
       if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
-        onAddSprite(dragInfo.newRect);
+        const newId = onAddSprite(dragInfo.newRect);
+        setDragInfo(prev => prev ? {
+          ...prev,
+          action: 'resize-br', // Switch to resize after creation
+          spriteId: newId,
+          startRect: dragInfo.newRect!,
+        } : null);
+        return; // Keep dragging to resize
       }
     }
     setDragInfo(null);
@@ -237,15 +244,16 @@ export function Workspace({
     if (!currentContainer) return;
     
     const handleMouseMoveEvent = (e: MouseEvent) => handleMouseMove(e);
-    const handleMouseUpEvent = () => handleMouseUp();
+    const handleMouseUpEvent = (e: MouseEvent) => handleMouseUp();
 
-    currentContainer.addEventListener('mousemove', handleMouseMoveEvent);
+    // Use window to capture mouse events outside the container
+    window.addEventListener('mousemove', handleMouseMoveEvent);
     window.addEventListener('mouseup', handleMouseUpEvent);
     return () => {
-      currentContainer.removeEventListener('mousemove', handleMouseMoveEvent);
+      window.removeEventListener('mousemove', handleMouseMoveEvent);
       window.removeEventListener('mouseup', handleMouseUpEvent);
     };
-  }, [handleMouseMove, handleMouseUp, containerRef]);
+  }, [handleMouseMove, handleMouseUp]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { 
@@ -344,7 +352,7 @@ export function Workspace({
                 style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}
               />
             
-              {showGrid && zoom > 4 && (
+              {showGrid && zoom > 4 && image && (
                   <rect width="100%" height="100%" fill={`url(#${gridPatternId})`} />
               )}
             </svg>
@@ -357,10 +365,8 @@ export function Workspace({
                   top: dragInfo.newRect.y,
                   width: dragInfo.newRect.width,
                   height: dragInfo.newRect.height,
-                  borderWidth: `1px`,
-                  boxSizing: 'content-box',
-                  transform: `scale(${1/zoom})`,
-                  transformOrigin: 'top left',
+                  borderWidth: `${1 / zoom}px`,
+                  boxSizing: 'border-box',
                 }}
               />
             )}

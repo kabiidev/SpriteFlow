@@ -25,7 +25,7 @@ export default function SpriteWeaverMain() {
   const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
   
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
-    textureFilter: 'bilinear',
+    textureFilter: 'point',
     handleSize: 10,
     pivotSize: 6,
     showGrid: true,
@@ -46,7 +46,12 @@ export default function SpriteWeaverMain() {
     setSprites(s => s.map(sprite => {
       if (sprite.id !== id) return sprite;
       const newRect = { ...sprite.rect, ...rectUpdates };
-      const newPivot = getPivotCoords('center', newRect);
+      const oldPivotPreset = Object.entries(getPivotCoords('center', sprite.rect)).every(
+          ([key, value]) => value === sprite.pivot[key as 'x'|'y']
+      ) ? 'center' : null;
+
+      const newPivot = oldPivotPreset ? getPivotCoords(oldPivotPreset, newRect) : sprite.pivot;
+      
       return { ...sprite, rect: newRect, pivot: newPivot };
     }));
   }, []);
@@ -116,7 +121,7 @@ export default function SpriteWeaverMain() {
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
     if (!accordionValue.includes('sprites')) {
-      setAccordionValue(v => [...v, 'sprites']);
+      setAccordionValue(v => ['sprites', ...v]);
     }
     return newId;
   };
@@ -146,7 +151,7 @@ export default function SpriteWeaverMain() {
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
     if (!accordionValue.includes('sprites')) {
-      setAccordionValue(v => [...v, 'sprites']);
+      setAccordionValue(v => ['sprites', ...v]);
     }
   };
 
@@ -183,7 +188,7 @@ export default function SpriteWeaverMain() {
     setSelectedForExport(new Set(newSprites.map(s => s.id)));
     setSelectedSpriteId(newSprites.length > 0 ? newSprites[0].id : null);
     if (!accordionValue.includes('sprites')) {
-      setAccordionValue(v => [...v, 'sprites']);
+      setAccordionValue(v => ['sprites', ...v]);
     }
     toast({ title: "Grid Slice Complete", description: `${newSprites.length} sprites created.` });
   };
