@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ZoomIn, ZoomOut, Move, MousePointer } from 'lucide-react';
+import { ZoomIn, Move, MousePointer } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -352,7 +352,7 @@ export function Workspace({
   // Unique IDs for SVG definitions.
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
-
+  
   return (
     <div
       ref={containerRef}
@@ -406,7 +406,7 @@ export function Workspace({
                       "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
                     } />
                 </filter>
-                 {/* SVG pattern for the pixel grid */}
+                 {/* SVG pattern for the pixel grid. Restored to the working version. */}
                  <pattern
                     id={gridPatternId}
                     width={1}
@@ -459,6 +459,7 @@ export function Workspace({
                       fill="none"
                       stroke="hsl(var(--accent))"
                       strokeWidth={1 / zoom}
+                      strokeDasharray="2 2"
                     />
                 )}
                 {/* Marquee for the selected sprite */}
@@ -484,7 +485,8 @@ export function Workspace({
               <div
                 key={sprite.id}
                 className={cn("absolute select-none", 
-                  activeTool === 'select' && "cursor-move"
+                  activeTool === 'select' && "cursor-move",
+                  "hover:bg-black/20"
                 )}
                 style={{
                   left: sprite.rect.x,
