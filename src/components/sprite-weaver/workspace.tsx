@@ -1,0 +1,225 @@
+"use client";
+
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import type { Sprite, Rect } from './types';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { ZoomIn, ZoomOut, Move } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface WorkspaceProps {
+  image: string | null;
+  imageSize: { width: number; height: number };
+  sprites: Sprite[];
+  selectedSpriteId: string | null;
+  onSelectSprite: (id: string) => void;
+  onUpdateSpriteRect: (id: string, rect: Partial<Rect>) => void;
+}
+
+type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan';
+
+export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelectSprite, onUpdateSpriteRect }: WorkspaceProps) {
+  const { toast } = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId: string; startRect: Rect; startMouse: { x: number; y: number; }; } | null>(null);
+
+  const centerAndFit = useCallback(() => {
+    if (!imageSize.width || !containerRef.current) return;
+    const { width: containerWidth, height: containerHeight } = containerRef.current.getBoundingClientRect();
+    const zoomX = containerWidth / imageSize.width * 0.9;
+    const zoomY = containerHeight / imageSize.height * 0.9;
+    const newZoom = Math.min(zoomX, zoomY, 1);
+    setZoom(newZoom);
+    setPan({
+      x: (containerWidth - imageSize.width * newZoom) / 2,
+      y: (containerHeight - imageSize.height * newZoom) / 2,
+    });
+  }, [imageSize]);
+
+  useEffect(centerAndFit, [centerAndFit]);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, action: DragAction, spriteId?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (action === 'pan') {
+      setIsPanning(true);
+      setDragInfo({ action, spriteId: '', startRect: {x:0,y:0,w:0,h:0}, startMouse: { x: e.clientX, y: e.clientY } });
+      return;
+    }
+
+    if (spriteId) {
+      const sprite = sprites.find(s => s.id === spriteId);
+      if (sprite) {
+        onSelectSprite(spriteId);
+        setDragInfo({
+          action,
+          spriteId,
+          startRect: { ...sprite.rect },
+          startMouse: { x: e.clientX / zoom, y: e.clientY / zoom },
+        });
+      }
+    }
+  };
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!dragInfo) return;
+
+    const dx = e.clientX / zoom - dragInfo.startMouse.x;
+    const dy = e.clientY / zoom - dragInfo.startMouse.y;
+    const { action, spriteId, startRect } = dragInfo;
+
+    if (action === 'pan') {
+      setPan(prev => ({x: prev.x + (e.clientX - dragInfo.startMouse.x * zoom), y: prev.y + (e.clientY - dragInfo.startMouse.y * zoom)}));
+      return;
+    }
+
+    let newRect: Partial<Rect> = {};
+
+    switch (action) {
+      case 'move':
+        newRect = { x: startRect.x + dx, y: startRect.y + dy };
+        break;
+      case 'resize-tl':
+        newRect = { x: startRect.x + dx, y: startRect.y + dy, width: startRect.width - dx, height: startRect.height - dy };
+        break;
+      case 'resize-t':
+        newRect = { y: startRect.y + dy, height: startRect.height - dy };
+        break;
+      case 'resize-tr':
+        newRect = { y: startRect.y + dy, width: startRect.width + dx, height: startRect.height - dy };
+        break;
+      case 'resize-r':
+        newRect = { width: startRect.width + dx };
+        break;
+      case 'resize-br':
+        newRect = { width: startRect.width + dx, height: startRect.height + dy };
+        break;
+      case 'resize-b':
+        newRect = { height: startRect.height + dy };
+        break;
+      case 'resize-bl':
+        newRect = { x: startRect.x + dx, width: startRect.width - dx, height: startRect.height + dy };
+        break;
+      case 'resize-l':
+        newRect = { x: startRect.x + dx, width: startRect.width - dx };
+        break;
+    }
+
+    if (newRect.width && newRect.width < 10) newRect.width = 10;
+    if (newRect.height && newRect.height < 10) newRect.height = 10;
+
+    onUpdateSpriteRect(spriteId, newRect);
+  }, [dragInfo, onUpdateSpriteRect, zoom]);
+
+  const handleMouseUp = useCallback(() => {
+    if(dragInfo?.action === 'pan') setIsPanning(false);
+    setDragInfo(null);
+  }, [dragInfo]);
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const scaleAmount = -e.deltaY * 0.001;
+    const newZoom = Math.max(0.1, Math.min(5, zoom + scaleAmount));
+    
+    const rect = containerRef.current!.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const newPanX = mouseX - ((mouseX - pan.x) / zoom) * newZoom;
+    const newPanY = mouseY - ((mouseY - pan.y) / zoom) * newZoom;
+
+    setZoom(newZoom);
+    setPan({x: newPanX, y: newPanY});
+  };
+
+  useEffect(() => {
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [handleMouseMove, handleMouseUp]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => { if(e.key === ' ') setIsPanning(true); };
+    const handleKeyUp = (e: KeyboardEvent) => { if(e.key === ' ') { setIsPanning(false); setDragInfo(null); } };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn("relative flex-1 bg-muted/30 overflow-hidden", isPanning ? 'cursor-grabbing' : 'cursor-grab')}
+      onWheel={handleWheel}
+      onMouseDown={(e) => { if(isPanning) handleMouseDown(e, 'pan') }}
+    >
+      {!image && (
+        <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+            <h2 className="text-2xl font-semibold">Welcome to Sprite Weaver</h2>
+            <p className="max-w-md text-muted-foreground">Import a sprite sheet to begin. Use your mouse wheel to zoom, and hold spacebar then drag to pan the workspace.</p>
+        </div>
+      )}
+      {image && (
+        <div
+          className="absolute"
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+            transformOrigin: '0 0',
+          }}
+        >
+          <img src={image} alt="Sprite Sheet" className="pointer-events-none" />
+          {sprites.map(sprite => (
+            <div
+              key={sprite.id}
+              className={cn("absolute border-2 cursor-move select-none", 
+                selectedSpriteId === sprite.id ? 'border-accent' : 'border-primary/50 hover:border-primary'
+              )}
+              style={{
+                left: sprite.rect.x,
+                top: sprite.rect.y,
+                width: sprite.rect.width,
+                height: sprite.rect.height,
+              }}
+              onMouseDown={(e) => handleMouseDown(e, 'move', sprite.id)}
+            >
+              {selectedSpriteId === sprite.id && (
+                <>
+                  <div className="absolute -left-1.5 -top-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-tl', sprite.id)} />
+                  <div className="absolute -right-1.5 -top-1.5 h-3 w-3 cursor-nesw-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-tr', sprite.id)} />
+                  <div className="absolute -left-1.5 -bottom-1.5 h-3 w-3 cursor-nesw-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-bl', sprite.id)} />
+                  <div className="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-br', sprite.id)} />
+                  <div className="absolute left-1/2 -top-1.5 h-3 w-3 -translate-x-1/2 cursor-ns-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
+                  <div className="absolute left-1/2 -bottom-1.5 h-3 w-3 -translate-x-1/2 cursor-ns-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
+                  <div className="absolute -left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
+                  <div className="absolute -right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
+                  <div className="pointer-events-none absolute h-3 w-3 rounded-full bg-destructive" style={{ left: `calc(${sprite.pivot.x}px - 6px)`, top: `calc(${sprite.pivot.y}px - 6px)` }}/>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="absolute bottom-4 right-4 flex flex-col gap-2">
+        <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.min(5, z + 0.2))}>
+            <ZoomIn className="h-4 w-4" />
+        </Button>
+        <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.max(0.1, z - 0.2))}>
+            <ZoomOut className="h-4 w-4" />
+        </Button>
+         <Button variant={isPanning ? 'secondary' : 'outline'} size="icon" onClick={() => setIsPanning(p => !p)}>
+            <Move className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
