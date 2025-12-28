@@ -288,11 +288,9 @@ export function Workspace({
   const handleOffset = handleSize / 2;
 
   const channelFilterId = React.useId();
-  const channelFilterStyle = {
-    filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none',
-  };
-
-  const dynamicKey = `${editorSettings.textureFilter}-${editorSettings.showGrid}`;
+  const gridPatternId = React.useId();
+  
+  const dynamicKey = `${editorSettings.textureFilter}-${editorSettings.showGrid}-${activeChannel}`;
 
   return (
     <div
@@ -318,7 +316,6 @@ export function Workspace({
         </div>
       )}
       <div
-        key={dynamicKey}
         className="absolute"
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
@@ -327,22 +324,25 @@ export function Workspace({
         }}
       >
         {image && (
-          <div className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
+          <div key={dynamicKey} className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
             <svg width={0} height={0} className="absolute">
               <defs>
-                {activeChannel !== 'rgba' && (
-                  <filter id={channelFilterId}>
+                <filter id={channelFilterId}>
                     <feColorMatrix type="matrix" values={
                       activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
                       "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
                     } />
-                  </filter>
+                </filter>
+                {showGrid && zoom > 4 && (
+                  <pattern id={gridPatternId} width={1} height={1} patternUnits="userSpaceOnUse">
+                      <path d='M 1 0 L 0 0 0 1' fill='none' stroke='hsl(var(--border) / 0.5)' strokeWidth={1 / zoom} />
+                  </pattern>
                 )}
               </defs>
             </svg>
-
+            
             <img 
               src={image}
               width={imageSize.width}
@@ -351,26 +351,21 @@ export function Workspace({
                 "absolute top-0 left-0 pointer-events-none",
                 textureFilter === 'point' ? 'image-pixelated' : ''
               )}
-              style={channelFilterStyle}
+              style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}
               alt="Sprite Sheet"
             />
             
             {showGrid && zoom > 4 && (
-               <div className="absolute top-0 left-0 w-full h-full pointer-events-none"
-                  style={{
-                      backgroundImage: `linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px),
-                                      linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px)`,
-                      backgroundSize: '1px 1px',
-                  }}
-              />
+              <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
+                  <rect width={imageSize.width} height={imageSize.height} fill={`url(#${gridPatternId})`} />
+              </svg>
             )}
-            
+
             {dragInfo?.action === 'create' && dragInfo.newRect && (
               <svg 
                 className="absolute top-0 left-0 w-full h-full pointer-events-none"
                 style={{ width: imageSize.width, height: imageSize.height }}
                 viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
-                // This SVG is only for the creation marquee
               >
                   <rect
                     x={dragInfo.newRect.x}
@@ -396,7 +391,7 @@ export function Workspace({
                   top: sprite.rect.y,
                   width: sprite.rect.width,
                   height: sprite.rect.height,
-                  boxSizing: 'content-box', // Use content-box to keep outline outside
+                  boxSizing: 'content-box',
                   outline: selectedSpriteId === sprite.id ? `1px solid hsl(var(--accent))` : 'none',
                   outlineOffset: '0px'
                 }}
@@ -451,16 +446,16 @@ export function Workspace({
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="a">A</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Alpha channel</p></TooltipContent></Tooltip>
             </ToggleGroup>
         </div>
+        <div className="absolute bottom-2 right-2 flex flex-col items-center gap-1">
+          <Button variant="outline" size="icon" onClick={centerAndFit} className="h-8 w-8 bg-card"><ZoomIn className="h-4 w-4" /></Button>
+          <div className="w-20">
+             <input type="range" min="0.1" max="20" step="0.1" value={zoom} 
+              onChange={(e) => setZoom(parseFloat(e.target.value))}
+              className="w-full h-1 bg-muted rounded-lg appearance-none cursor-pointer"
+             />
+          </div>
+        </div>
       </TooltipProvider>
-
-      <div className="absolute bottom-4 right-4 flex flex-col gap-2">
-        <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.min(20, z * 1.2))}>
-            <ZoomIn className="h-4 w-4" />
-        </Button>
-        <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.max(0.1, z / 1.2))}>
-            <ZoomOut className="h-4 w-4" />
-        </Button>
-      </div>
     </div>
   );
 }
