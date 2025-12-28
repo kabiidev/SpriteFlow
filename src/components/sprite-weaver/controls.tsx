@@ -131,10 +131,13 @@ export function ControlsPanel({
                 <ul className="p-2">
                   {sprites.map(sprite => (
                     <li key={sprite.id}>
-                      <button
+                      <div
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onSelectSprite(sprite.id)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectSprite(sprite.id)}}
                         className={cn(
-                          "flex w-full items-center justify-between rounded-md p-2 text-left text-sm transition-colors hover:bg-muted",
+                          "flex w-full items-center justify-between rounded-md p-2 text-left text-sm transition-colors hover:bg-muted cursor-pointer",
                           selectedSpriteId === sprite.id && "bg-muted"
                         )}
                       >
@@ -159,7 +162,7 @@ export function ControlsPanel({
                             </Tooltip>
                           </TooltipProvider>
                         </div>
-                      </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
