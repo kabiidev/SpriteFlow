@@ -46,8 +46,8 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
 
   const handleRectChange = (field: keyof Rect, value: string) => {
     const numValue = parseInt(value, 10);
-    if (isNaN(numValue) || !selectedSprite) {
-      return;
+    if (!selectedSprite || isNaN(numValue)) {
+      return; // Do not update if value is not a valid number
     }
 
     const newRect: Partial<Rect> = { [field]: numValue };
@@ -58,7 +58,10 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   const handlePivotChange = (axis: 'x' | 'y', value: string) => {
     const { pivot, rect } = selectedSprite;
     let numValue = parseFloat(value);
-    if (isNaN(numValue)) numValue = 0;
+    
+    if (isNaN(numValue)) {
+      return; // Do not update if value is not a valid number
+    }
     
     if (axis === 'x') numValue = Math.max(0, Math.min(numValue, rect.width));
     if (axis === 'y') numValue = Math.max(0, Math.min(numValue, rect.height));
