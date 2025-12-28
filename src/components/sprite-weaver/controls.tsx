@@ -104,11 +104,11 @@ export function ControlsPanel({
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="cols">Columns</Label>
-                                <Input id="cols" type="number" value={sliceConfig.cols} onChange={(e) => onSliceConfigChange({ cols: parseInt(e.target.value, 10) || 1})} min="1" />
+                                <Input id="cols" type="number" value={sliceConfig.cols} onChange={(e) => onSliceConfigChange({ cols: parseInt(e.target.value, 10) || 1 })} min="1" />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="rows">Rows</Label>
-                                <Input id="rows" type="number" value={sliceConfig.rows} onChange={(e) => onSliceConfigChange({ rows: parseInt(e.target.value, 10) || 1})} min="1" />
+                                <Input id="rows" type="number" value={sliceConfig.rows} onChange={(e) => onSliceConfigChange({ rows: parseInt(e.target.value, 10) || 1 })} min="1" />
                             </div>
                         </div>
                     </div>
@@ -118,11 +118,11 @@ export function ControlsPanel({
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="cellWidth">Cell Width</Label>
-                                <Input id="cellWidth" type="number" value={sliceConfig.cellWidth} onChange={(e) => onSliceConfigChange({ cellWidth: parseInt(e.target.value, 10) || 1})} min="1" />
+                                <Input id="cellWidth" type="number" value={sliceConfig.cellWidth} onChange={(e) => onSliceConfigChange({ cellWidth: parseInt(e.target.value, 10) || 1 })} min="1" />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="cellHeight">Cell Height</Label>
-                                <Input id="cellHeight" type="number" value={sliceConfig.cellHeight} onChange={(e) => onSliceConfigChange({ cellHeight: parseInt(e.target.value, 10) || 1})} min="1" />
+                                <Input id="cellHeight" type="number" value={sliceConfig.cellHeight} onChange={(e) => onSliceConfigChange({ cellHeight: parseInt(e.target.value, 10) || 1 })} min="1" />
                             </div>
                         </div>
                     </div>
@@ -131,19 +131,19 @@ export function ControlsPanel({
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="offsetX">Offset X</Label>
-                        <Input id="offsetX" type="number" value={sliceConfig.offsetX} onChange={(e) => onSliceConfigChange({ offsetX: parseInt(e.target.value, 10) || 0})} min="0" />
+                        <Input id="offsetX" type="number" value={sliceConfig.offsetX} onChange={(e) => onSliceConfigChange({ offsetX: parseInt(e.target.value, 10) || 0 })} min="0" />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="offsetY">Offset Y</Label>
-                        <Input id="offsetY" type="number" value={sliceConfig.offsetY} onChange={(e) => onSliceConfigChange({ offsetY: parseInt(e.target.value, 10) || 0})} min="0" />
+                        <Input id="offsetY" type="number" value={sliceConfig.offsetY} onChange={(e) => onSliceConfigChange({ offsetY: parseInt(e.target.value, 10) || 0 })} min="0" />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="paddingX">Padding X</Label>
-                        <Input id="paddingX" type="number" value={sliceConfig.paddingX} onChange={(e) => onSliceConfigChange({ paddingX: parseInt(e.target.value, 10) || 0})} min="0" />
+                        <Input id="paddingX" type="number" value={sliceConfig.paddingX} onChange={(e) => onSliceConfigChange({ paddingX: parseInt(e.target.value, 10) || 0 })} min="0" />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="paddingY">Padding Y</Label>
-                        <Input id="paddingY" type="number" value={sliceConfig.paddingY} onChange={(e) => onSliceConfigChange({ paddingY: parseInt(e.target.value, 10) || 0})} min="0" />
+                        <Input id="paddingY" type="number" value={sliceConfig.paddingY} onChange={(e) => onSliceConfigChange({ paddingY: parseInt(e.target.value, 10) || 0 })} min="0" />
                     </div>
                 </div>
 
