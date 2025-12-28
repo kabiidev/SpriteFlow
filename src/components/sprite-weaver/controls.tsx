@@ -79,7 +79,7 @@ export function ControlsPanel({
   const someSelected = selectedForExport.size > 0 && selectedForExport.size < sprites.length;
 
   return (
-    <Card className="w-80 rounded-none border-t-0 border-l-0 border-b-0 border-r">
+    <Card className="w-full h-full rounded-none border-t-0 border-l-0 border-b-0">
       <Accordion type="multiple" value={accordionValue} onValueChange={onAccordionValueChange} className="w-full">
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">

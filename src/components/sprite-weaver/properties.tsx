@@ -8,7 +8,6 @@ import { Separator } from '@/components/ui/separator';
 import { Pen } from 'lucide-react';
 import type { Sprite, Rect } from './types';
 import { Button } from '../ui/button';
-import { getPivotCoords } from '@/lib/sprite-utils';
 import { Crosshair } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PivotPreset } from './types';
@@ -37,7 +36,7 @@ const pivotPresets: { preset: PivotPreset; label: string }[] = [
 export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSpriteRect, onSetPivot, imageSize }: PropertiesPanelProps) {
   if (!selectedSprite) {
     return (
-      <Card className="h-full w-80 rounded-none border-t-0 border-r-0 border-l">
+      <Card className="h-full w-full rounded-none border-t-0 border-r-0 border-l">
         <div className="flex h-full items-center justify-center">
           <p className="text-muted-foreground">Select a sprite to edit</p>
         </div>
@@ -52,20 +51,17 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     }
   
     const currentRect = selectedSprite.rect;
-    let newRect: Partial<Rect> = {};
+    let newRect: Partial<Rect> = { [field]: numValue };
   
+    // Clamp the values to be within the image bounds
     if (field === 'x') {
-      const clampedX = Math.max(0, Math.min(numValue, imageSize.width - currentRect.width));
-      newRect.x = clampedX;
+      newRect.x = Math.max(0, Math.min(numValue, imageSize.width - currentRect.width));
     } else if (field === 'y') {
-      const clampedY = Math.max(0, Math.min(numValue, imageSize.height - currentRect.height));
-      newRect.y = clampedY;
+      newRect.y = Math.max(0, Math.min(numValue, imageSize.height - currentRect.height));
     } else if (field === 'width') {
-      const clampedWidth = Math.max(1, Math.min(numValue, imageSize.width - currentRect.x));
-      newRect.width = clampedWidth;
+      newRect.width = Math.max(1, Math.min(numValue, imageSize.width - currentRect.x));
     } else if (field === 'height') {
-      const clampedHeight = Math.max(1, Math.min(numValue, imageSize.height - currentRect.y));
-      newRect.height = clampedHeight;
+      newRect.height = Math.max(1, Math.min(numValue, imageSize.height - currentRect.y));
     }
     
     onUpdateSpriteRect(selectedSprite.id, newRect);
@@ -87,7 +83,7 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   };
 
   return (
-    <Card className="h-full w-80 rounded-none border-t-0 border-r-0 border-l flex flex-col">
+    <Card className="h-full w-full rounded-none border-t-0 border-r-0 border-l flex flex-col">
        <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <Pen className="h-5 w-5" />

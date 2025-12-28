@@ -9,6 +9,11 @@ import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from '.
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
 
 export default function SpriteWeaverMain() {
   const { toast } = useToast();
@@ -233,46 +238,53 @@ export default function SpriteWeaverMain() {
         onSettingsChange={handleSettingsChange}
         imageInfo={imageInfo}
       />
-      <div className="flex flex-1 overflow-hidden">
-        <ControlsPanel
-          sprites={sprites}
-          onGridSlice={handleGridSlice}
-          onAddSprite={() => handleAddSprite()}
-          onDeleteSprite={handleDeleteSprite}
-          onDuplicateSprite={handleDuplicateSprite}
-          imageLoaded={!!image}
-          selectedSpriteId={selectedSpriteId}
-          onSelectSprite={setSelectedSpriteId}
-          selectedForExport={selectedForExport}
-          onSetSelectedForExport={setSelectedForExport}
-          accordionValue={accordionValue}
-          onAccordionValueChange={setAccordionValue}
-          imageInfo={imageInfo}
-        />
-        <Workspace
-          containerRef={containerRef}
-          image={image}
-          imageSize={imageSize}
-          sprites={sprites}
-          selectedSpriteId={selectedSpriteId}
-          onSelectSprite={setSelectedSpriteId}
-          onUpdateSpriteRect={updateSpriteRect}
-          onAddSprite={handleAddSprite}
-          editorSettings={editorSettings}
-          onViewStateChange={setViewState}
-          activeTool={activeTool}
-          onSetTool={setActiveTool}
-          activeChannel={activeChannel}
-          onSetChannel={setActiveChannel}
-        />
-        <PropertiesPanel
-          selectedSprite={selectedSprite}
-          onUpdateSprite={updateSprite}
-          onUpdateSpriteRect={updateSpriteRect}
-          onSetPivot={handleSetPivot}
-          imageSize={imageSize}
-        />
-      </div>
+      <ResizablePanelGroup direction="horizontal" className="flex flex-1 overflow-hidden">
+        <ResizablePanel defaultSize={20} minSize={15} collapsible={true} collapsedSize={0}>
+          <ControlsPanel
+            sprites={sprites}
+            onGridSlice={handleGridSlice}
+            onAddSprite={() => handleAddSprite()}
+            onDeleteSprite={handleDeleteSprite}
+            onDuplicateSprite={handleDuplicateSprite}
+            imageLoaded={!!image}
+            selectedSpriteId={selectedSpriteId}
+            onSelectSprite={setSelectedSpriteId}
+            selectedForExport={selectedForExport}
+            onSetSelectedForExport={setSelectedForExport}
+            accordionValue={accordionValue}
+            onAccordionValueChange={setAccordionValue}
+          />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel>
+            <Workspace
+            containerRef={containerRef}
+            image={image}
+            imageSize={imageSize}
+            sprites={sprites}
+            selectedSpriteId={selectedSpriteId}
+            onSelectSprite={setSelectedSpriteId}
+            onUpdateSpriteRect={updateSpriteRect}
+            onAddSprite={handleAddSprite}
+            editorSettings={editorSettings}
+            onViewStateChange={setViewState}
+            activeTool={activeTool}
+            onSetTool={setActiveTool}
+            activeChannel={activeChannel}
+            onSetChannel={setActiveChannel}
+            />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={20} minSize={15} collapsible={true} collapsedSize={0}>
+            <PropertiesPanel
+            selectedSprite={selectedSprite}
+            onUpdateSprite={updateSprite}
+            onUpdateSpriteRect={updateSpriteRect}
+            onSetPivot={handleSetPivot}
+            imageSize={imageSize}
+            />
+        </ResizablePanel>
+      </ResizablePanelGroup>
     </div>
   );
 }
