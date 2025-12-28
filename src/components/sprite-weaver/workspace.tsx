@@ -287,7 +287,6 @@ export function Workspace({
   const pivotSize = 6;
   const handleOffset = handleSize / 2;
 
-  const gridPatternId = React.useId();
   const channelFilterId = React.useId();
   const channelFilterStyle = {
     filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none',
@@ -341,7 +340,6 @@ export function Workspace({
               </defs>
             </svg>
 
-            {/* Layer 1: Base Image */}
             <img 
               src={image}
               width={imageSize.width}
@@ -353,7 +351,6 @@ export function Workspace({
               style={channelFilterStyle}
             />
             
-            {/* Layer 2: Pixel Grid */}
             {showGrid && zoom > 4 && (
               <div className="absolute top-0 left-0 w-full h-full pointer-events-none"
                 style={{
@@ -365,21 +362,25 @@ export function Workspace({
               />
             )}
             
-            {/* Layer 3: New Sprite Creation Box */}
             {dragInfo?.action === 'create' && dragInfo.newRect && (
-              <div
-                className="absolute box-border"
-                style={{
-                  left: dragInfo.newRect.x,
-                  top: dragInfo.newRect.y,
-                  width: dragInfo.newRect.width,
-                  height: dragInfo.newRect.height,
-                  outline: `1px solid hsl(var(--accent))`,
-                }}
-              />
+              <svg 
+                className="absolute top-0 left-0 w-full h-full pointer-events-none"
+                style={{ width: imageSize.width, height: imageSize.height }}
+                viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
+              >
+                  <rect
+                    x={dragInfo.newRect.x}
+                    y={dragInfo.newRect.y}
+                    width={dragInfo.newRect.width}
+                    height={dragInfo.newRect.height}
+                    fill="none"
+                    stroke="hsl(var(--accent))"
+                    strokeWidth={1 / zoom}
+                    strokeDasharray={`${4 / zoom} ${4/zoom}`}
+                  />
+              </svg>
             )}
 
-            {/* Layer 4: Sprites */}
             {sprites.map(sprite => (
               <div
                 key={sprite.id}
