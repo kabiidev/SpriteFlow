@@ -1,30 +1,38 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { Sprite, Rect, EditorSettings } from './types';
+import type { Sprite, Rect, EditorSettings, Tool } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ZoomIn, ZoomOut, Move } from 'lucide-react';
+import { ZoomIn, ZoomOut, Move, MousePointer } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface WorkspaceProps {
   image: string | null;
   imageSize: { width: number; height: number };
   sprites: Sprite[];
   selectedSpriteId: string | null;
-  onSelectSprite: (id: string) => void;
+  onSelectSprite: (id: string | null) => void;
   onUpdateSpriteRect: (id: string, rect: Partial<Rect>) => void;
+  onAddSprite: (rect: Rect) => string;
   editorSettings: EditorSettings;
   onViewStateChange: (state: { zoom: number; pan: { x: number; y: number } }) => void;
+  activeTool: Tool;
+  onSetTool: (tool: Tool) => void;
 }
 
-type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan';
+type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
 
-export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelectSprite, onUpdateSpriteRect, editorSettings, onViewStateChange }: WorkspaceProps) {
+export function Workspace({ 
+  image, imageSize, sprites, selectedSpriteId, 
+  onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
+  onViewStateChange, activeTool, onSetTool
+}: WorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-  const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId: string; startRect: Rect; startMouse: { x: number; y: number; }; } | null>(null);
+  const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; } | null>(null);
 
   useEffect(() => {
     onViewStateChange({ zoom, pan });
@@ -44,21 +52,36 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
   }, [imageSize]);
 
   useEffect(centerAndFit, [centerAndFit]);
+  
+  const getMousePosOnCanvas = (e: React.MouseEvent | MouseEvent) => {
+    if (!containerRef.current) return { x: 0, y: 0 };
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left - pan.x) / zoom;
+    const y = (e.clientY - rect.top - pan.y) / zoom;
+    return { x, y };
+  };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, action: DragAction, spriteId?: string) => {
     e.preventDefault();
     e.stopPropagation();
 
+    const mousePos = getMousePosOnCanvas(e);
+
     if (action === 'pan') {
-      setIsPanning(true);
-      setDragInfo({ action, spriteId: '', startRect: {x:0,y:0,width:0,height:0}, startMouse: { x: e.clientX, y: e.clientY } });
-      return;
+       setDragInfo({ action: 'pan', startMouse: { x: e.clientX, y: e.clientY }, startRect: {x:0, y:0, width:0, height:0}});
+       return;
+    }
+
+    if (activeTool === 'select' && action === 'move' && !spriteId) {
+        onSelectSprite(null);
+        setDragInfo({ action: 'create', startMouse: mousePos, startRect: { x: mousePos.x, y: mousePos.y, width: 0, height: 0 }});
+        return;
     }
 
     if (spriteId) {
       const sprite = sprites.find(s => s.id === spriteId);
       if (sprite) {
-        onSelectSprite(spriteId);
+        if(selectedSpriteId !== spriteId) onSelectSprite(spriteId);
         setDragInfo({
           action,
           spriteId,
@@ -71,7 +94,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!dragInfo || !imageSize.width) return;
-
+    
     if (dragInfo.action === 'pan') {
        const dx = e.clientX - dragInfo.startMouse.x;
        const dy = e.clientY - dragInfo.startMouse.y;
@@ -79,11 +102,31 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
        setDragInfo(prev => prev ? { ...prev, startMouse: { x: e.clientX, y: e.clientY } } : null);
        return;
     }
+
+    if (dragInfo.action === 'create') {
+        const mousePos = getMousePosOnCanvas(e);
+        const { startMouse } = dragInfo;
+        const newRect: Rect = {
+            x: Math.min(startMouse.x, mousePos.x),
+            y: Math.min(startMouse.y, mousePos.y),
+            width: Math.abs(mousePos.x - startMouse.x),
+            height: Math.abs(mousePos.y - startMouse.y),
+        }
+        
+        if (dragInfo.spriteId) {
+             onUpdateSpriteRect(dragInfo.spriteId, newRect);
+        } else if (newRect.width > 2 && newRect.height > 2) { // Threshold to create
+            const newSpriteId = onAddSprite(newRect);
+            setDragInfo(d => d ? {...d, spriteId: newSpriteId, action: 'resize-br' } : null);
+        }
+        return;
+    }
     
     const dx = e.clientX / zoom - dragInfo.startMouse.x;
     const dy = e.clientY / zoom - dragInfo.startMouse.y;
     const { action, spriteId, startRect } = dragInfo;
-
+    
+    if (!spriteId) return;
 
     let newRect: Partial<Rect> = {};
     
@@ -140,12 +183,11 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
     if (newRect.height && newRect.height < 10) newRect.height = 10;
 
     onUpdateSpriteRect(spriteId, newRect);
-  }, [dragInfo, onUpdateSpriteRect, zoom, imageSize]);
+  }, [dragInfo, onUpdateSpriteRect, zoom, imageSize, onAddSprite]);
 
   const handleMouseUp = useCallback(() => {
-    if(dragInfo?.action === 'pan') setIsPanning(false);
     setDragInfo(null);
-  }, [dragInfo]);
+  }, []);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -173,15 +215,17 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
   }, [handleMouseMove, handleMouseUp]);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => { if(e.key === ' ') setIsPanning(true); };
-    const handleKeyUp = (e: KeyboardEvent) => { if(e.key === ' ') { setIsPanning(false); setDragInfo(null); } };
+    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === 'h') onSetTool('pan'); if (e.key === 'v') onSetTool('select'); }
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onSetTool]);
+  
+  const getCursor = () => {
+    if (activeTool === 'pan') return 'grab';
+    if (dragInfo?.action === 'pan') return 'grabbing';
+    if (activeTool === 'select' && !dragInfo) return 'crosshair';
+    return 'default';
+  }
 
   const { textureFilter, borderWidth, handleSize, pivotSize } = editorSettings;
   const handleOffset = handleSize / 2;
@@ -189,9 +233,13 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
   return (
     <div
       ref={containerRef}
-      className={cn("relative flex-1 bg-muted/30 overflow-hidden", isPanning ? 'cursor-grabbing' : 'cursor-grab')}
+      className="relative flex-1 bg-muted/30 overflow-hidden"
+      style={{ cursor: getCursor() }}
       onWheel={handleWheel}
-      onMouseDown={(e) => { if(isPanning) handleMouseDown(e, 'pan') }}
+      onMouseDown={(e) => { 
+        if (activeTool === 'pan' && e.button === 0) handleMouseDown(e, 'pan');
+        if (activeTool === 'select' && e.button === 0) handleMouseDown(e, 'move');
+       }}
     >
       {!image && (
         <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
@@ -211,7 +259,8 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
           {sprites.map(sprite => (
             <div
               key={sprite.id}
-              className={cn("absolute cursor-move select-none", 
+              className={cn("absolute select-none", 
+                activeTool === 'select' && "cursor-move",
                 selectedSpriteId === sprite.id ? 'border-accent' : 'border-primary/50 hover:border-primary'
               )}
               style={{
@@ -221,7 +270,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
                 height: sprite.rect.height,
                 borderWidth: `${borderWidth}px`,
               }}
-              onMouseDown={(e) => handleMouseDown(e, 'move', sprite.id)}
+              onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
             >
               {selectedSpriteId === sprite.id && (
                 <>
@@ -243,15 +292,35 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
           ))}
         </div>
       )}
+      <TooltipProvider>
+        <div className="absolute top-2 left-1/2 -translate-x-1/2">
+            <ToggleGroup type="single" value={activeTool} onValueChange={(value: Tool) => value && onSetTool(value)} className="bg-card rounded-lg border p-1">
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <ToggleGroupItem value="select" aria-label="Select tool">
+                            <MousePointer className="h-4 w-4" />
+                        </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Select Tool (V)</p></TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <ToggleGroupItem value="pan" aria-label="Pan tool">
+                            <Move className="h-4 w-4" />
+                        </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Pan Tool (H)</p></TooltipContent>
+                </Tooltip>
+            </ToggleGroup>
+        </div>
+      </TooltipProvider>
+
       <div className="absolute bottom-4 right-4 flex flex-col gap-2">
         <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.min(5, z + 0.2))}>
             <ZoomIn className="h-4 w-4" />
         </Button>
         <Button variant="outline" size="icon" onClick={() => setZoom(z => Math.max(0.1, z - 0.2))}>
             <ZoomOut className="h-4 w-4" />
-        </Button>
-         <Button variant={isPanning ? 'secondary' : 'outline'} size="icon" onClick={() => setIsPanning(p => !p)}>
-            <Move className="h-4 w-4" />
         </Button>
       </div>
     </div>

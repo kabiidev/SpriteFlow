@@ -20,3 +20,5 @@ export type EditorSettings = {
   handleSize: number;
   pivotSize: number;
 };
+
+export type Tool = 'select' | 'pan';

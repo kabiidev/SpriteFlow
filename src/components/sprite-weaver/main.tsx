@@ -5,7 +5,7 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, getPivotCoords } from '@/lib/sprite-utils';
 
@@ -24,8 +24,10 @@ export default function SpriteWeaverMain() {
     textureFilter: 'bilinear',
     borderWidth: 1,
     handleSize: 10,
-    pivotSize: 8,
+    pivotSize: 6,
   });
+
+  const [activeTool, setActiveTool] = useState<Tool>('select');
 
   const handleSettingsChange = useCallback((settings: Partial<EditorSettings>) => {
     setEditorSettings(s => ({ ...s, ...settings }));
@@ -66,28 +68,35 @@ export default function SpriteWeaverMain() {
     }
   };
   
-  const handleAddSprite = () => {
+  const handleAddSprite = (rect?: Rect) => {
     const newId = `sprite_${Date.now()}`;
     
-    // Position new sprite in the center of the current view
-    const newSpriteWidth = 64;
-    const newSpriteHeight = 64;
-    const centerX = (-viewState.pan.x + (document.body.clientWidth / 2)) / viewState.zoom - newSpriteWidth / 2;
-    const centerY = (-viewState.pan.y + (document.body.clientHeight / 2)) / viewState.zoom - newSpriteHeight / 2;
+    let newSpriteRect: Rect;
 
-    const newSprite: Sprite = {
-      id: newId,
-      name: `New Sprite ${sprites.length + 1}`,
-      rect: { 
+    if (rect) {
+      newSpriteRect = rect;
+    } else {
+      const newSpriteWidth = 64;
+      const newSpriteHeight = 64;
+      const centerX = (-viewState.pan.x + (document.body.clientWidth / 2)) / viewState.zoom - newSpriteWidth / 2;
+      const centerY = (-viewState.pan.y + (document.body.clientHeight / 2)) / viewState.zoom - newSpriteHeight / 2;
+      newSpriteRect = { 
         x: Math.max(0, Math.min(centerX, imageSize.width - newSpriteWidth)), 
         y: Math.max(0, Math.min(centerY, imageSize.height - newSpriteHeight)), 
         width: newSpriteWidth, 
         height: newSpriteHeight 
-      },
-      pivot: { x: newSpriteWidth/2, y: newSpriteHeight/2 },
+      };
+    }
+
+    const newSprite: Sprite = {
+      id: newId,
+      name: `New Sprite ${sprites.length + 1}`,
+      rect: newSpriteRect,
+      pivot: { x: newSpriteRect.width/2, y: newSpriteRect.height/2 },
     };
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
+    return newId;
   };
   
   const handleDeleteSprite = (id: string) => {
@@ -180,7 +189,7 @@ export default function SpriteWeaverMain() {
         <ControlsPanel
           sprites={sprites}
           onGridSlice={handleGridSlice}
-          onAddSprite={handleAddSprite}
+          onAddSprite={() => handleAddSprite()}
           onDeleteSprite={handleDeleteSprite}
           onDuplicateSprite={handleDuplicateSprite}
           imageLoaded={!!image}
@@ -194,8 +203,11 @@ export default function SpriteWeaverMain() {
           selectedSpriteId={selectedSpriteId}
           onSelectSprite={setSelectedSpriteId}
           onUpdateSpriteRect={updateSpriteRect}
+          onAddSprite={handleAddSprite}
           editorSettings={editorSettings}
           onViewStateChange={setViewState}
+          activeTool={activeTool}
+          onSetTool={setActiveTool}
         />
         <PropertiesPanel
           selectedSprite={selectedSprite}

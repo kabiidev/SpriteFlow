@@ -105,8 +105,8 @@ export function SpriteWeaverHeader({
                <div className="grid gap-4">
                 <Label>Pivot Handle Size</Label>
                 <Slider 
-                  min={6} 
-                  max={16} 
+                  min={4} 
+                  max={12} 
                   step={1} 
                   value={[editorSettings.pivotSize]} 
                   onValueChange={([value]) => onSettingsChange({ pivotSize: value })}
