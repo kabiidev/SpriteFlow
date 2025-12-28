@@ -9,6 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface WorkspaceProps {
+  containerRef: React.RefObject<HTMLDivElement>;
   image: string | null;
   imageSize: { width: number; height: number };
   sprites: Sprite[];
@@ -27,11 +28,10 @@ interface WorkspaceProps {
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
 
 export function Workspace({ 
-  image, imageSize, sprites, selectedSpriteId, 
+  containerRef, image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel
 }: WorkspaceProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; newRect?: Rect } | null>(null);
@@ -51,7 +51,7 @@ export function Workspace({
       x: (containerWidth - imageSize.width * newZoom) / 2,
       y: (containerHeight - imageSize.height * newZoom) / 2,
     });
-  }, [imageSize]);
+  }, [imageSize, containerRef]);
 
   useEffect(centerAndFit, [centerAndFit]);
   
@@ -146,72 +146,81 @@ export function Workspace({
         };
         break;
       case 'resize-tl':
-        newRect = { 
-            x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 1),
-            y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 1)
-        };
-        newRect.width = startRect.width - (newRect.x! - startRect.x);
-        newRect.height = startRect.height - (newRect.y! - startRect.y);
+        newRect.x = startRect.x + dx;
+        newRect.y = startRect.y + dy;
+        newRect.width = startRect.width - dx;
+        newRect.height = startRect.height - dy;
         break;
       case 'resize-t':
-        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 1) };
-        newRect.height = startRect.height - (newRect.y! - startRect.y);
+        newRect.y = startRect.y + dy;
+        newRect.height = startRect.height - dy;
         break;
       case 'resize-tr':
-        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 1) };
-        newRect.height = startRect.height - (newRect.y! - startRect.y);
-        newRect.width = clamp(startRect.width + dx, 1, imageSize.width - startRect.x);
+        newRect.y = startRect.y + dy;
+        newRect.width = startRect.width + dx;
+        newRect.height = startRect.height - dy;
         break;
       case 'resize-r':
-        newRect = { width: clamp(startRect.width + dx, 1, imageSize.width - startRect.x) };
+        newRect.width = startRect.width + dx;
         break;
       case 'resize-br':
-        newRect = { 
-            width: clamp(startRect.width + dx, 1, imageSize.width - startRect.x),
-            height: clamp(startRect.height + dy, 1, imageSize.height - startRect.y)
-        };
+        newRect.width = startRect.width + dx;
+        newRect.height = startRect.height + dy;
         break;
       case 'resize-b':
-        newRect = { height: clamp(startRect.height + dy, 1, imageSize.height - startRect.y) };
+        newRect.height = startRect.height + dy;
         break;
       case 'resize-bl':
-        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 1) };
-        newRect.width = startRect.width - (newRect.x! - startRect.x);
-        newRect.height = clamp(startRect.height + dy, 1, imageSize.height - startRect.y);
+        newRect.x = startRect.x + dx;
+        newRect.width = startRect.width - dx;
+        newRect.height = startRect.height + dy;
         break;
       case 'resize-l':
-        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 1) };
-        newRect.width = startRect.width - (newRect.x! - startRect.x);
+        newRect.x = startRect.x + dx;
+        newRect.width = startRect.width - dx;
         break;
     }
+    
+    const finalRect = {...startRect, ...newRect};
+    
+    if (finalRect.width < 1) {
+        finalRect.x = finalRect.x + finalRect.width - 1;
+        finalRect.width = 1;
+    }
+    if (finalRect.height < 1) {
+        finalRect.y = finalRect.y + finalRect.height - 1;
+        finalRect.height = 1;
+    }
 
-    if (newRect.width && newRect.width < 1) newRect.width = 1;
-    if (newRect.height && newRect.height < 1) newRect.height = 1;
+    finalRect.x = clamp(finalRect.x, 0, imageSize.width - 1);
+    finalRect.y = clamp(finalRect.y, 0, imageSize.height - 1);
+    finalRect.width = clamp(finalRect.width, 1, imageSize.width - finalRect.x);
+    finalRect.height = clamp(finalRect.height, 1, imageSize.height - finalRect.y);
     
     onUpdateSpriteRect(spriteId, {
-      x: 'x' in newRect ? Math.round(newRect.x!) : undefined,
-      y: 'y' in newRect ? Math.round(newRect.y!) : undefined,
-      width: 'width' in newRect ? Math.round(newRect.width!) : undefined,
-      height: 'height' in newRect ? Math.round(newRect.height!) : undefined,
+      x: Math.round(finalRect.x),
+      y: Math.round(finalRect.y),
+      width: Math.round(finalRect.width),
+      height: Math.round(finalRect.height),
     });
-  }, [dragInfo, onUpdateSpriteRect, zoom, imageSize]);
+  }, [dragInfo, onUpdateSpriteRect, imageSize]);
 
   const handleMouseUp = useCallback(() => {
     if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
-      if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
-        const newId = onAddSprite(dragInfo.newRect);
-        onSelectSprite(newId);
+      if (dragInfo.newRect.width > 0 && dragInfo.newRect.height > 0) {
+        onAddSprite(dragInfo.newRect);
       }
     }
     setDragInfo(null);
-  }, [dragInfo, onAddSprite, onSelectSprite]);
+  }, [dragInfo, onAddSprite]);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     const scaleAmount = -e.deltaY * 0.001;
     const newZoom = Math.max(0.1, Math.min(20, zoom * (1 + scaleAmount)));
     
-    const rect = containerRef.current!.getBoundingClientRect();
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
 
@@ -223,22 +232,29 @@ export function Workspace({
   };
 
   useEffect(() => {
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    const currentContainer = containerRef.current;
+    if (!currentContainer) return;
+    
+    const handleMouseMoveEvent = (e: MouseEvent) => handleMouseMove(e);
+    const handleMouseUpEvent = () => handleMouseUp();
+
+    currentContainer.addEventListener('mousemove', handleMouseMoveEvent);
+    window.addEventListener('mouseup', handleMouseUpEvent);
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      currentContainer.removeEventListener('mousemove', handleMouseMoveEvent);
+      window.removeEventListener('mouseup', handleMouseUpEvent);
     };
-  }, [handleMouseMove, handleMouseUp]);
+  }, [handleMouseMove, handleMouseUp, containerRef]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { 
+      if (document.activeElement?.tagName === 'INPUT') return;
       if (e.key === ' ' && !dragInfo) {
         e.preventDefault();
         onSetTool('pan');
       }
-      if (e.key === 'h') onSetTool('pan'); 
-      if (e.key === 'v') onSetTool('select'); 
+      if (e.key.toLowerCase() === 'h') onSetTool('pan'); 
+      if (e.key.toLowerCase() === 'v') onSetTool('select'); 
     }
     const handleKeyUp = (e: KeyboardEvent) => {
       if (e.key === ' ') {
@@ -278,7 +294,7 @@ export function Workspace({
        }}
     >
       <div className="absolute inset-0" style={{
-          background: "linear-gradient(45deg, hsl(var(--background)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--background)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--background)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--background)) 75%)",
+          background: "linear-gradient(45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--muted)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--muted)) 75%)",
           backgroundSize: "20px 20px",
           backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px"
         }}>
@@ -286,7 +302,7 @@ export function Workspace({
       {!image && (
         <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <h2 className="text-2xl font-semibold">Welcome to Sprite Weaver</h2>
-            <p className="max-w-md text-muted-foreground">Import a sprite sheet to begin. Use your mouse wheel to zoom, and hold spacebar then drag to pan the workspace.</p>
+            <p className="max-w-md text-muted-foreground">Import a sprite sheet to begin. Use your mouse wheel to zoom, and hold spacebar or middle-click then drag to pan the workspace.</p>
         </div>
       )}
       <div
@@ -294,6 +310,7 @@ export function Workspace({
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',
+          willChange: 'transform'
         }}
       >
         {image && (
@@ -311,7 +328,7 @@ export function Workspace({
                         activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                         activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                         activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
-                        "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" // alpha
+                        "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
                       } />
                     </filter>
                   )}
@@ -403,11 +420,11 @@ export function Workspace({
                 </Tooltip>
             </ToggleGroup>
             <ToggleGroup type="single" value={activeChannel} onValueChange={(value: Channel) => value && onSetChannel(value)} className="bg-card rounded-lg border p-1 text-xs font-semibold">
-                <ToggleGroupItem value="rgba">RGBA</ToggleGroupItem>
-                <ToggleGroupItem value="r" className="text-red-500">R</ToggleGroupItem>
-                <ToggleGroupItem value="g" className="text-green-500">G</ToggleGroupItem>
-                <ToggleGroupItem value="b" className="text-blue-500">B</ToggleGroupItem>
-                <ToggleGroupItem value="a">A</ToggleGroupItem>
+                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="rgba">RGBA</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Show all channels</p></TooltipContent></Tooltip>
+                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="r" className="text-red-500 hover:text-red-500">R</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Red channel</p></TooltipContent></Tooltip>
+                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="g" className="text-green-500 hover:text-green-500">G</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Green channel</p></TooltipContent></Tooltip>
+                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="b" className="text-blue-500 hover:text-blue-500">B</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Blue channel</p></TooltipContent></Tooltip>
+                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="a">A</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Alpha channel</p></TooltipContent></Tooltip>
             </ToggleGroup>
         </div>
       </TooltipProvider>

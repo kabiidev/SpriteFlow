@@ -2,14 +2,16 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Crosshair, Pen } from 'lucide-react';
-import type { Sprite, PivotPreset, Rect } from './types';
+import { Pen } from 'lucide-react';
+import type { Sprite, Rect } from './types';
+import { Button } from '../ui/button';
 import { getPivotCoords } from '@/lib/sprite-utils';
+import { Crosshair } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import type { PivotPreset } from './types';
 
 interface PropertiesPanelProps {
   selectedSprite: Sprite | undefined;
@@ -34,7 +36,7 @@ const pivotPresets: { preset: PivotPreset; label: string }[] = [
 export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSpriteRect, onSetPivot, imageSize }: PropertiesPanelProps) {
   if (!selectedSprite) {
     return (
-      <Card className="h-full w-80 rounded-none border-t-0 border-r-0">
+      <Card className="h-full w-80 rounded-none border-t-0 border-r-0 border-l">
         <div className="flex h-full items-center justify-center">
           <p className="text-muted-foreground">Select a sprite to edit</p>
         </div>
@@ -43,25 +45,27 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   }
 
   const handleRectChange = (field: keyof Rect, value: string) => {
-    let numValue = parseInt(value, 10);
+    const numValue = parseInt(value, 10);
     if (isNaN(numValue)) {
-      numValue = 0;
+      // Don't update if the input is not a valid number
+      return;
     }
     
     const { rect } = selectedSprite;
-    const newRect = { ...rect };
+    let validatedValue = numValue;
 
+    // Apply clamping logic based on the field being changed
     if (field === 'x') {
-      newRect.x = Math.max(0, Math.min(numValue, imageSize.width - rect.width));
+      validatedValue = Math.max(0, Math.min(numValue, imageSize.width - rect.width));
     } else if (field === 'y') {
-      newRect.y = Math.max(0, Math.min(numValue, imageSize.height - rect.height));
+      validatedValue = Math.max(0, Math.min(numValue, imageSize.height - rect.height));
     } else if (field === 'width') {
-      newRect.width = Math.max(1, Math.min(numValue, imageSize.width - rect.x));
+      validatedValue = Math.max(1, Math.min(numValue, imageSize.width - rect.x));
     } else if (field === 'height') {
-      newRect.height = Math.max(1, Math.min(numValue, imageSize.height - rect.y));
+      validatedValue = Math.max(1, Math.min(numValue, imageSize.height - rect.y));
     }
 
-    onUpdateSpriteRect(selectedSprite.id, { [field]: numValue });
+    onUpdateSpriteRect(selectedSprite.id, { [field]: validatedValue });
   };
   
   const handlePivotChange = (axis: 'x' | 'y', value: string) => {
@@ -81,7 +85,7 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   };
 
   return (
-    <Card className="h-full w-80 rounded-none border-t-0 border-r-0">
+    <Card className="h-full w-80 rounded-none border-t-0 border-r-0 border-l">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <Pen className="h-5 w-5" />

@@ -8,6 +8,7 @@ import { Workspace } from './workspace';
 import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites } from '@/lib/sprite-utils';
+import { getPivotCoords } from '@/lib/sprite-utils';
 
 export default function SpriteWeaverMain() {
   const { toast } = useToast();
@@ -20,13 +21,15 @@ export default function SpriteWeaverMain() {
   const [selectedSpriteId, setSelectedSpriteId] = useState<string | null>(null);
   const [selectedForExport, setSelectedForExport] = useState<Set<string>>(new Set());
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
+
+  const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
   
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
     textureFilter: 'bilinear',
     borderWidth: 1,
     handleSize: 10,
     pivotSize: 6,
-    showGrid: false,
+    showGrid: true,
   });
 
   const [activeTool, setActiveTool] = useState<Tool>('select');
@@ -61,6 +64,9 @@ export default function SpriteWeaverMain() {
           setSprites([]);
           setSelectedSpriteId(null);
           setSelectedForExport(new Set());
+          if (!accordionValue.includes('slicing')) {
+            setAccordionValue(v => [...v, 'slicing']);
+          }
           toast({
             title: "Sprite sheet loaded",
             description: `${file.name} (${img.width}x${img.height}px)`,
@@ -82,11 +88,13 @@ export default function SpriteWeaverMain() {
     } else {
       const newSpriteWidth = 64;
       const newSpriteHeight = 64;
-      const centerX = (-viewState.pan.x + (document.body.clientWidth / 2)) / viewState.zoom - newSpriteWidth / 2;
-      const centerY = (-viewState.pan.y + (document.body.clientHeight / 2)) / viewState.zoom - newSpriteHeight / 2;
+      // Get the center of the viewport in canvas coordinates
+      const viewportCenterX = (-viewState.pan.x + (containerRef.current?.clientWidth ?? 0) / 2) / viewState.zoom;
+      const viewportCenterY = (-viewState.pan.y + (containerRef.current?.clientHeight ?? 0) / 2) / viewState.zoom;
+      
       newSpriteRect = { 
-        x: Math.round(Math.max(0, Math.min(centerX, imageSize.width - newSpriteWidth))), 
-        y: Math.round(Math.max(0, Math.min(centerY, imageSize.height - newSpriteHeight))), 
+        x: Math.round(Math.max(0, Math.min(viewportCenterX - newSpriteWidth / 2, imageSize.width - newSpriteWidth))), 
+        y: Math.round(Math.max(0, Math.min(viewportCenterY - newSpriteHeight / 2, imageSize.height - newSpriteHeight))), 
         width: newSpriteWidth, 
         height: newSpriteHeight 
       };
@@ -105,8 +113,13 @@ export default function SpriteWeaverMain() {
     };
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
+    if (!accordionValue.includes('sprites')) {
+      setAccordionValue(v => [...v, 'sprites']);
+    }
     return newId;
   };
+
+  const containerRef = useRef<HTMLDivElement>(null);
   
   const handleDeleteSprite = (id: string) => {
     setSprites(s => s.filter(sprite => sprite.id !== id));
@@ -132,6 +145,9 @@ export default function SpriteWeaverMain() {
     };
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
+    if (!accordionValue.includes('sprites')) {
+      setAccordionValue(v => [...v, 'sprites']);
+    }
   };
 
   const handleGridSlice = (config: { rows: number; cols: number; offsetX: number; offsetY: number }) => {
@@ -148,7 +164,7 @@ export default function SpriteWeaverMain() {
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        const id = `sprite_grid_${row}_${col}`;
+        const id = `sprite_grid_${row}_${col}_${Date.now()}`;
         const rect = {
           x: Math.round(offsetX + col * cellWidth),
           y: Math.round(offsetY + row * cellHeight),
@@ -166,6 +182,9 @@ export default function SpriteWeaverMain() {
     setSprites(newSprites);
     setSelectedForExport(new Set(newSprites.map(s => s.id)));
     setSelectedSpriteId(newSprites.length > 0 ? newSprites[0].id : null);
+    if (!accordionValue.includes('sprites')) {
+      setAccordionValue(v => [...v, 'sprites']);
+    }
     toast({ title: "Grid Slice Complete", description: `${newSprites.length} sprites created.` });
   };
   
@@ -224,8 +243,11 @@ export default function SpriteWeaverMain() {
           onSelectSprite={setSelectedSpriteId}
           selectedForExport={selectedForExport}
           onSetSelectedForExport={setSelectedForExport}
+          accordionValue={accordionValue}
+          onAccordionValueChange={setAccordionValue}
         />
         <Workspace
+          containerRef={containerRef}
           image={image}
           imageSize={imageSize}
           sprites={sprites}

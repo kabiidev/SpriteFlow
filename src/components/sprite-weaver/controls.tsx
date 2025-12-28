@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { LayoutGrid, Plus, Copy, Trash2 } from 'lucide-react';
+import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon } from 'lucide-react';
 import type { Sprite } from './types';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
@@ -30,6 +30,8 @@ interface ControlsPanelProps {
   imageLoaded: boolean;
   selectedForExport: Set<string>;
   onSetSelectedForExport: (value: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
+  accordionValue: string[];
+  onAccordionValueChange: (value: string[]) => void;
 }
 
 export function ControlsPanel({
@@ -42,7 +44,9 @@ export function ControlsPanel({
   onDuplicateSprite,
   imageLoaded,
   selectedForExport,
-  onSetSelectedForExport
+  onSetSelectedForExport,
+  accordionValue,
+  onAccordionValueChange,
 }: ControlsPanelProps) {
   const [gridConfig, setGridConfig] = React.useState({ rows: 1, cols: 1, offsetX: 0, offsetY: 0 });
 
@@ -75,8 +79,8 @@ export function ControlsPanel({
   const someSelected = selectedForExport.size > 0 && selectedForExport.size < sprites.length;
 
   return (
-    <Card className="flex-1 rounded-none border-t-0 border-l-0 border-b-0 border-r">
-      <Accordion type="multiple" defaultValue={['sprites', 'slicing']} className="w-full">
+    <Card className="w-80 rounded-none border-t-0 border-l-0 border-b-0 border-r">
+      <Accordion type="multiple" value={accordionValue} onValueChange={onAccordionValueChange} className="w-full">
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">
             <div className="flex items-center gap-2">
@@ -112,6 +116,7 @@ export function ControlsPanel({
         <AccordionItem value="sprites">
           <AccordionTrigger className="px-6">
             <div className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5" />
               <h3 className="font-semibold">Sprite List</h3>
             </div>
           </AccordionTrigger>
@@ -141,7 +146,7 @@ export function ControlsPanel({
               </TooltipProvider>
             </div>
             <Separator />
-            <ScrollArea className="h-[calc(100vh-600px)]">
+            <ScrollArea className="h-[calc(100vh-480px)]">
               {sprites.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">No sprites defined.</p>
               ) : (
