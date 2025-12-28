@@ -38,8 +38,10 @@ export function Workspace({
   useEffect(() => {
     onViewStateChange({ zoom, pan });
     if(gridPatternRef.current){
-      gridPatternRef.current.setAttribute('width', `${zoom > 4 ? 1 : 0}`);
-      gridPatternRef.current.setAttribute('height', `${zoom > 4 ? 1 : 0}`);
+       gridPatternRef.current.setAttribute('x', `${pan.x % zoom}`);
+       gridPatternRef.current.setAttribute('y', `${pan.y % zoom}`);
+       gridPatternRef.current.setAttribute('width', `${zoom}`);
+       gridPatternRef.current.setAttribute('height', `${zoom}`);
     }
   }, [zoom, pan, onViewStateChange]);
 
@@ -61,9 +63,9 @@ export function Workspace({
   const getMousePosOnCanvas = (e: React.MouseEvent | MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
-    const x = Math.round((e.clientX - rect.left - pan.x) / zoom);
-    const y = Math.round((e.clientY - rect.top - pan.y) / zoom);
-    return { x, y };
+    const x = (e.clientX - rect.left - pan.x) / zoom;
+    const y = (e.clientY - rect.top - pan.y) / zoom;
+    return { x: Math.round(x), y: Math.round(y) };
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, action: DragAction, spriteId?: string) => {
@@ -121,7 +123,7 @@ export function Workspace({
         
         if (dragInfo.spriteId) {
              onUpdateSpriteRect(dragInfo.spriteId, newRect);
-        } else if (newRect.width > 2 && newRect.height > 2) { // Threshold to create
+        } else if (newRect.width > 0 && newRect.height > 0) { // Threshold to create
             const newSpriteId = onAddSprite(newRect);
             setDragInfo(d => d ? {...d, spriteId: newSpriteId, action: 'resize-br', startMouse: startMouse } : null);
         }
@@ -147,40 +149,40 @@ export function Workspace({
         break;
       case 'resize-tl':
         newRect = { 
-            x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 10),
-            y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 10)
+            x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 1),
+            y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 1)
         };
         newRect.width = startRect.width - (newRect.x! - startRect.x);
         newRect.height = startRect.height - (newRect.y! - startRect.y);
         break;
       case 'resize-t':
-        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 10) };
+        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 1) };
         newRect.height = startRect.height - (newRect.y! - startRect.y);
         break;
       case 'resize-tr':
-        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 10) };
+        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 1) };
         newRect.height = startRect.height - (newRect.y! - startRect.y);
-        newRect.width = clamp(startRect.width + dx, 10, imageSize.width - startRect.x);
+        newRect.width = clamp(startRect.width + dx, 1, imageSize.width - startRect.x);
         break;
       case 'resize-r':
-        newRect = { width: clamp(startRect.width + dx, 10, imageSize.width - startRect.x) };
+        newRect = { width: clamp(startRect.width + dx, 1, imageSize.width - startRect.x) };
         break;
       case 'resize-br':
         newRect = { 
-            width: clamp(startRect.width + dx, 10, imageSize.width - startRect.x),
-            height: clamp(startRect.height + dy, 10, imageSize.height - startRect.y)
+            width: clamp(startRect.width + dx, 1, imageSize.width - startRect.x),
+            height: clamp(startRect.height + dy, 1, imageSize.height - startRect.y)
         };
         break;
       case 'resize-b':
-        newRect = { height: clamp(startRect.height + dy, 10, imageSize.height - startRect.y) };
+        newRect = { height: clamp(startRect.height + dy, 1, imageSize.height - startRect.y) };
         break;
       case 'resize-bl':
-        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 10) };
+        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 1) };
         newRect.width = startRect.width - (newRect.x! - startRect.x);
-        newRect.height = clamp(startRect.height + dy, 10, imageSize.height - startRect.y);
+        newRect.height = clamp(startRect.height + dy, 1, imageSize.height - startRect.y);
         break;
       case 'resize-l':
-        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 10) };
+        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 1) };
         newRect.width = startRect.width - (newRect.x! - startRect.x);
         break;
     }
@@ -221,13 +223,30 @@ export function Workspace({
   }, [handleMouseMove, handleMouseUp]);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === 'h') onSetTool('pan'); if (e.key === 'v') onSetTool('select'); }
+    const handleKeyDown = (e: KeyboardEvent) => { 
+      if (e.key === ' ' && !dragInfo) {
+        e.preventDefault();
+        onSetTool('pan');
+      }
+      if (e.key === 'h') onSetTool('pan'); 
+      if (e.key === 'v') onSetTool('select'); 
+    }
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === ' ') {
+        onSetTool('select');
+      }
+    }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onSetTool]);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    }
+  }, [onSetTool, dragInfo]);
   
   const getCursor = () => {
-    if (activeTool === 'pan' || dragInfo?.action === 'pan') return 'grab';
+    if (activeTool === 'pan' || (dragInfo?.action === 'pan')) return 'grab';
+    if (dragInfo?.action === 'pan') return 'grabbing';
     if (activeTool === 'select' && !dragInfo) return 'crosshair';
     return 'default';
   }
@@ -246,6 +265,12 @@ export function Workspace({
         if (activeTool === 'select' && e.button === 0) handleMouseDown(e, 'move');
        }}
     >
+      <div className="absolute inset-0" style={{
+          background: "linear-gradient(45deg, hsl(var(--background)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--background)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--background)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--background)) 75%)",
+          backgroundSize: "20px 20px",
+          backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px"
+        }}>
+      </div>
       {!image && (
         <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <h2 className="text-2xl font-semibold">Welcome to Sprite Weaver</h2>
@@ -265,8 +290,8 @@ export function Workspace({
           {showGrid && zoom > 4 && (
              <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
                 <defs>
-                    <pattern ref={gridPatternRef} id="pixel-grid" x={pan.x % zoom} y={pan.y % zoom} width={zoom} height={zoom} patternUnits="userSpaceOnUse">
-                        <path d={`M ${zoom} 0 L 0 0 0 ${zoom}`} fill="none" stroke="hsl(var(--border))" strokeWidth={0.5} />
+                    <pattern ref={gridPatternRef} id="pixel-grid" x="0" y="0" width="1" height="1" patternUnits="userSpaceOnUse">
+                        <path d="M 1 0 L 0 0 0 1" fill="none" stroke="hsl(var(--border))" strokeWidth={0.5 / zoom} />
                     </pattern>
                 </defs>
                 <rect width="100%" height="100%" fill="url(#pixel-grid)" />
@@ -327,7 +352,7 @@ export function Workspace({
                             <Move className="h-4 w-4" />
                         </ToggleGroupItem>
                     </TooltipTrigger>
-                    <TooltipContent><p>Pan Tool (H)</p></TooltipContent>
+                    <TooltipContent><p>Pan Tool (H or Space)</p></TooltipContent>
                 </Tooltip>
             </ToggleGroup>
         </div>
