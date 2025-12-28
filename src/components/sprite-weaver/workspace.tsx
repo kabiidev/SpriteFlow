@@ -64,17 +64,11 @@ export function Workspace({
   const getMousePosOnCanvas = useCallback((e: React.MouseEvent | MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
-
-    const elementZoom = rect.width / containerRef.current.offsetWidth;
-    const clientX = e.clientX / elementZoom;
-    const clientY = e.clientY / elementZoom;
-    const rectX = rect.x / elementZoom;
-    const rectY = rect.y / elementZoom;
-
-    const x = (clientX - rectX - pan.x) / zoom;
-    const y = (clientY - rectY - pan.y) / zoom;
+    const x = (e.clientX - rect.left - pan.x) / zoom;
+    const y = (e.clientY - rect.top - pan.y) / zoom;
     return { x, y };
   }, [pan, zoom]);
+
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, action: DragAction, spriteId?: string) => {
     e.preventDefault();
@@ -295,7 +289,9 @@ export function Workspace({
 
   const gridPatternId = React.useId();
   const channelFilterId = React.useId();
-  const renderKey = `${editorSettings.showGrid}-${editorSettings.textureFilter}`;
+  const channelFilterStyle = {
+    filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none',
+  };
 
   return (
     <div
@@ -329,39 +325,47 @@ export function Workspace({
         }}
       >
         {image && (
-          <div key={renderKey} className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
-            <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
+          <div className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
+            <svg width={0} height={0} className="absolute">
               <defs>
-                  {showGrid && zoom > 4 && (
-                    <pattern id={gridPatternId} x="0" y="0" width="1" height="1" patternUnits="userSpaceOnUse">
-                        <path d="M 1 0 L 0 0 0 1" fill="none" stroke="hsl(var(--border) / 0.5)" strokeWidth={0.5 / zoom} />
-                    </pattern>
-                  )}
-                  {activeChannel !== 'rgba' && (
-                    <filter id={channelFilterId}>
-                      <feColorMatrix type="matrix" values={
-                        activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
-                        activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
-                        activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
-                        "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
-                      } />
-                    </filter>
-                  )}
-              </defs>
-              <g style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}>
-                <image 
-                  href={image}
-                  width={imageSize.width}
-                  height={imageSize.height}
-                  className={cn("pointer-events-none", textureFilter === 'point' ? 'image-pixelated' : '')}
-                />
-              
-                {showGrid && zoom > 4 && (
-                    <rect width="100%" height="100%" fill={`url(#${gridPatternId})`} />
+                {activeChannel !== 'rgba' && (
+                  <filter id={channelFilterId}>
+                    <feColorMatrix type="matrix" values={
+                      activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
+                      activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
+                      activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
+                      "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
+                    } />
+                  </filter>
                 )}
-              </g>
+              </defs>
             </svg>
 
+            {/* Layer 1: Base Image */}
+            <img 
+              src={image}
+              width={imageSize.width}
+              height={imageSize.height}
+              className={cn(
+                "absolute top-0 left-0 pointer-events-none",
+                textureFilter === 'point' ? 'image-pixelated' : ''
+              )}
+              style={channelFilterStyle}
+            />
+            
+            {/* Layer 2: Pixel Grid */}
+            {showGrid && zoom > 4 && (
+              <div className="absolute top-0 left-0 w-full h-full pointer-events-none"
+                style={{
+                  backgroundSize: `${zoom}px ${zoom}px`,
+                  backgroundPosition: '-0.5px -0.5px',
+                  backgroundImage: `linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px),
+                                    linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px)`
+                }}
+              />
+            )}
+            
+            {/* Layer 3: New Sprite Creation Box */}
             {dragInfo?.action === 'create' && dragInfo.newRect && (
               <div
                 className="absolute box-border"
@@ -375,6 +379,7 @@ export function Workspace({
               />
             )}
 
+            {/* Layer 4: Sprites */}
             {sprites.map(sprite => (
               <div
                 key={sprite.id}
