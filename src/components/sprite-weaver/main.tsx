@@ -84,7 +84,7 @@ export default function SpriteWeaverMain() {
     }
   };
   
-  const containerRef = useRef<HTMLDivElement>(null);
+  const workspaceContainerRef = useRef<HTMLDivElement>(null);
 
   const handleAddSprite = (rect?: Rect) => {
     const newId = `sprite_${Date.now()}`;
@@ -97,8 +97,8 @@ export default function SpriteWeaverMain() {
       const newSpriteWidth = 64;
       const newSpriteHeight = 64;
       // Get the center of the viewport in canvas coordinates
-      const viewportCenterX = (containerRef.current && viewState.pan.x) ? (-viewState.pan.x + containerRef.current.clientWidth / 2) / viewState.zoom : imageSize.width / 2;
-      const viewportCenterY = (containerRef.current && viewState.pan.y) ? (-viewState.pan.y + containerRef.current.clientHeight / 2) / viewState.zoom : imageSize.height / 2;
+      const viewportCenterX = (workspaceContainerRef.current && viewState.pan.x) ? (-viewState.pan.x + workspaceContainerRef.current.clientWidth / 2) / viewState.zoom : imageSize.width / 2;
+      const viewportCenterY = (workspaceContainerRef.current && viewState.pan.y) ? (-viewState.pan.y + workspaceContainerRef.current.clientHeight / 2) / viewState.zoom : imageSize.height / 2;
       
       newSpriteRect = { 
         x: Math.round(Math.max(0, Math.min(viewportCenterX - newSpriteWidth / 2, imageSize.width - newSpriteWidth))), 
@@ -256,7 +256,7 @@ export default function SpriteWeaverMain() {
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
-        <ResizablePanel ref={containerRef}>
+        <ResizablePanel ref={workspaceContainerRef}>
             <Workspace
             image={image}
             imageSize={imageSize}
@@ -271,7 +271,6 @@ export default function SpriteWeaverMain() {
             onSetTool={setActiveTool}
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
-            containerRef={containerRef}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />

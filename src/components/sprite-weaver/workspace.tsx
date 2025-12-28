@@ -22,7 +22,6 @@ interface WorkspaceProps {
   onSetTool: (tool: Tool) => void;
   activeChannel: Channel;
   onSetChannel: (channel: Channel) => void;
-  containerRef: React.RefObject<HTMLDivElement>;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
@@ -30,9 +29,9 @@ type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' |
 export function Workspace({ 
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
-  onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
-  containerRef
+  onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel
 }: WorkspaceProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; newRect?: Rect } | null>(null);
@@ -226,7 +225,7 @@ export function Workspace({
     const scaleAmount = e.deltaY * -0.001;
     const newZoom = Math.max(0.1, Math.min(20, zoom * (1 + scaleAmount)));
   
-    const rect = containerRect.getBoundingClientRect();
+    const rect = containerRef.current.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
   
@@ -292,6 +291,7 @@ export function Workspace({
 
   return (
     <div
+      ref={containerRef}
       className="relative flex-1 bg-muted/30 overflow-hidden h-full"
       style={{ cursor: getCursor() }}
       onWheel={handleWheel}
