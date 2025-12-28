@@ -90,16 +90,6 @@ export function SpriteWeaverHeader({
                       </div>
                   </RadioGroup>
               </div>
-              <div className="grid gap-4">
-                <Label>Selection Border</Label>
-                <Slider 
-                  min={1} 
-                  max={4} 
-                  step={1} 
-                  value={[editorSettings.borderWidth]} 
-                  onValueChange={([value]) => onSettingsChange({ borderWidth: value })}
-                />
-              </div>
                <div className="grid gap-4">
                 <Label>Resize Handle Size</Label>
                 <Slider 

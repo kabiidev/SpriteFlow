@@ -198,21 +198,24 @@ export function Workspace({
     finalRect.height = clamp(finalRect.height, 1, imageSize.height - finalRect.y);
     
     onUpdateSpriteRect(spriteId, {
-      x: Math.round(finalRect.x),
-      y: Math.round(finalRect.y),
-      width: Math.round(finalRect.width),
-      height: Math.round(finalRect.height),
+      x: Math.round(finalRect.x || 0),
+      y: Math.round(finalRect.y || 0),
+      width: Math.round(finalRect.width || 0),
+      height: Math.round(finalRect.height || 0),
     });
   }, [dragInfo, onUpdateSpriteRect, imageSize]);
 
   const handleMouseUp = useCallback(() => {
     if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
       if (dragInfo.newRect.width > 0 && dragInfo.newRect.height > 0) {
-        onAddSprite(dragInfo.newRect);
+        const newId = onAddSprite(dragInfo.newRect);
+        if (newId) {
+          onUpdateSpriteRect(newId, dragInfo.newRect);
+        }
       }
     }
     setDragInfo(null);
-  }, [dragInfo, onAddSprite]);
+  }, [dragInfo, onAddSprite, onUpdateSpriteRect]);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -355,8 +358,10 @@ export function Workspace({
                   top: dragInfo.newRect.y,
                   width: dragInfo.newRect.width,
                   height: dragInfo.newRect.height,
-                  borderWidth: `${borderWidth / zoom}px`,
-                  boxSizing: 'border-box'
+                  borderWidth: `1px`,
+                  boxSizing: 'content-box',
+                  transform: `scale(${1/zoom})`,
+                  transformOrigin: 'top left',
                 }}
               />
             )}
@@ -373,8 +378,12 @@ export function Workspace({
                   top: sprite.rect.y,
                   width: sprite.rect.width,
                   height: sprite.rect.height,
-                  borderWidth: `${borderWidth / zoom}px`,
-                  boxSizing: 'border-box'
+                  borderWidth: `1px`,
+                  boxSizing: 'content-box',
+                  transform: `scale(${1/zoom})`,
+                  transformOrigin: 'top left',
+                  width: `calc(${sprite.rect.width}px * ${zoom})`,
+                  height: `calc(${sprite.rect.height}px * ${zoom})`,
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
