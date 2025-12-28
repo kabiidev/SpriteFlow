@@ -9,7 +9,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface WorkspaceProps {
-  containerRef: React.RefObject<HTMLDivElement>;
   image: string | null;
   imageSize: { width: number; height: number };
   sprites: Sprite[];
@@ -28,10 +27,11 @@ interface WorkspaceProps {
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
 
 export function Workspace({ 
-  containerRef, image, imageSize, sprites, selectedSpriteId, 
+  image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel
 }: WorkspaceProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; newRect?: Rect } | null>(null);

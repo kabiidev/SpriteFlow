@@ -258,7 +258,6 @@ export default function SpriteWeaverMain() {
         <ResizableHandle withHandle />
         <ResizablePanel>
             <Workspace
-            containerRef={containerRef}
             image={image}
             imageSize={imageSize}
             sprites={sprites}
