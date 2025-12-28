@@ -184,10 +184,10 @@ export function Workspace({
     if (newRect.height && newRect.height < 1) newRect.height = 1;
     
     onUpdateSpriteRect(spriteId, {
-      x: newRect.x !== undefined ? Math.round(newRect.x) : undefined,
-      y: newRect.y !== undefined ? Math.round(newRect.y) : undefined,
-      width: newRect.width !== undefined ? Math.round(newRect.width) : undefined,
-      height: newRect.height !== undefined ? Math.round(newRect.height) : undefined,
+      x: Math.round(newRect.x!) || 0,
+      y: Math.round(newRect.y!) || 0,
+      width: Math.round(newRect.width!) || 0,
+      height: Math.round(newRect.height!) || 0,
     });
   }, [dragInfo, onUpdateSpriteRect, zoom, imageSize, onAddSprite]);
 
@@ -277,14 +277,14 @@ export function Workspace({
             <p className="max-w-md text-muted-foreground">Import a sprite sheet to begin. Use your mouse wheel to zoom, and hold spacebar then drag to pan the workspace.</p>
         </div>
       )}
-      {image && (
-        <div
-          className="absolute"
-          style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transformOrigin: '0 0',
-          }}
-        >
+      <div
+        className="absolute"
+        style={{
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          transformOrigin: '0 0',
+        }}
+      >
+        {image && (
           <div className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
             <img src={image} alt="Sprite Sheet" className={cn("absolute top-0 left-0 pointer-events-none", textureFilter === 'point' ? 'image-pixelated' : '')} />
             
@@ -335,8 +335,8 @@ export function Workspace({
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <TooltipProvider>
         <div className="absolute top-2 left-1/2 -translate-x-1/2">
             <ToggleGroup type="single" value={activeTool} onValueChange={(value: Tool) => value && onSetTool(value)} className="bg-card rounded-lg border p-1">
