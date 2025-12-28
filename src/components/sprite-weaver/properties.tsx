@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Crosshair, Pen } from 'lucide-react';
 import type { Sprite, PivotPreset, Rect } from './types';
+import { getPivotCoords } from '@/lib/sprite-utils';
 
 interface PropertiesPanelProps {
   selectedSprite: Sprite | undefined;
@@ -43,27 +44,41 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
 
   const handleRectChange = (field: keyof Rect, value: string) => {
     let numValue = parseInt(value, 10);
-    if (isNaN(numValue)) numValue = 0;
+    if (isNaN(numValue)) {
+      numValue = 0;
+    }
     
     const { rect } = selectedSprite;
-    
+    const newRect = { ...rect };
+
     if (field === 'x') {
-      numValue = Math.max(0, Math.min(numValue, imageSize.width - rect.width));
+      newRect.x = Math.max(0, Math.min(numValue, imageSize.width - rect.width));
     } else if (field === 'y') {
-      numValue = Math.max(0, Math.min(numValue, imageSize.height - rect.height));
+      newRect.y = Math.max(0, Math.min(numValue, imageSize.height - rect.height));
     } else if (field === 'width') {
-      numValue = Math.max(1, Math.min(numValue, imageSize.width - rect.x));
+      newRect.width = Math.max(1, Math.min(numValue, imageSize.width - rect.x));
     } else if (field === 'height') {
-      numValue = Math.max(1, Math.min(numValue, imageSize.height - rect.y));
+      newRect.height = Math.max(1, Math.min(numValue, imageSize.height - rect.y));
     }
 
     onUpdateSpriteRect(selectedSprite.id, { [field]: numValue });
   };
   
   const handlePivotChange = (axis: 'x' | 'y', value: string) => {
-    const { pivot } = selectedSprite;
-    onUpdateSprite(selectedSprite.id, { pivot: { ...pivot, [axis]: parseFloat(value) || 0 } });
+    const { pivot, rect } = selectedSprite;
+    let numValue = parseFloat(value);
+    if (isNaN(numValue)) numValue = 0;
+    
+    if (axis === 'x') numValue = Math.max(0, Math.min(numValue, rect.width));
+    if (axis === 'y') numValue = Math.max(0, Math.min(numValue, rect.height));
+    
+    onUpdateSprite(selectedSprite.id, { pivot: { ...pivot, [axis]: numValue } });
   }
+  
+  const setPivotWithPreset = (preset: PivotPreset) => {
+    const newPivot = getPivotCoords(preset, selectedSprite.rect);
+    onUpdateSprite(selectedSprite.id, { pivot: newPivot });
+  };
 
   return (
     <Card className="h-full w-80 rounded-none border-t-0 border-r-0">
@@ -90,19 +105,19 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="pos-x">X</Label>
-                    <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x) || 0} onChange={e => handleRectChange('x', e.target.value)} />
+                    <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x)} onChange={e => handleRectChange('x', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="pos-y">Y</Label>
-                    <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y) || 0} onChange={e => handleRectChange('y', e.target.value)} />
+                    <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y)} onChange={e => handleRectChange('y', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="width">Width</Label>
-                    <Input id="width" type="number" value={Math.round(selectedSprite.rect.width) || 0} onChange={e => handleRectChange('width', e.target.value)} min="1" />
+                    <Input id="width" type="number" value={Math.round(selectedSprite.rect.width)} onChange={e => handleRectChange('width', e.target.value)} min="1" />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="height">Height</Label>
-                    <Input id="height" type="number" value={Math.round(selectedSprite.rect.height) || 0} onChange={e => handleRectChange('height', e.target.value)} min="1" />
+                    <Input id="height" type="number" value={Math.round(selectedSprite.rect.height)} onChange={e => handleRectChange('height', e.target.value)} min="1" />
                 </div>
             </div>
         </div>
@@ -119,7 +134,7 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
                         {pivotPresets.map(({ preset, label }) => (
                         <Tooltip key={preset}>
                             <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => onSetPivot(selectedSprite.id, preset)}>
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setPivotWithPreset(preset)}>
                                 <div className="h-3 w-3 rounded-full bg-primary/50" />
                             </Button>
                             </TooltipTrigger>
@@ -134,11 +149,11 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
                     <div className="grid grid-cols-2 gap-4 mt-1">
                         <div className="space-y-2">
                             <Label htmlFor="pivot-x" className="text-sm">Pivot X</Label>
-                            <Input id="pivot-x" type="number" value={selectedSprite.pivot.x.toFixed(2)} onChange={e => handlePivotChange('x', e.target.value)} />
+                            <Input id="pivot-x" type="number" value={selectedSprite.pivot.x.toFixed(2)} onChange={e => handlePivotChange('x', e.target.value)} step="0.5" />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="pivot-y" className="text-sm">Pivot Y</Label>
-                            <Input id="pivot-y" type="number" value={selectedSprite.pivot.y.toFixed(2)} onChange={e => handlePivotChange('y', e.target.value)} />
+                            <Input id="pivot-y" type="number" value={selectedSprite.pivot.y.toFixed(2)} onChange={e => handlePivotChange('y', e.target.value)} step="0.5" />
                         </div>
                     </div>
                 </div>
