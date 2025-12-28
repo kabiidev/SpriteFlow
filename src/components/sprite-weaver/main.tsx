@@ -5,7 +5,7 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, TextureFilter } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, getPivotCoords } from '@/lib/sprite-utils';
 
@@ -18,8 +18,18 @@ export default function SpriteWeaverMain() {
   
   const [sprites, setSprites] = useState<Sprite[]>([]);
   const [selectedSpriteId, setSelectedSpriteId] = useState<string | null>(null);
-  const [textureFilter, setTextureFilter] = useState<TextureFilter>('bilinear');
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
+  
+  const [editorSettings, setEditorSettings] = useState<EditorSettings>({
+    textureFilter: 'bilinear',
+    borderWidth: 1,
+    handleSize: 10,
+    pivotSize: 8,
+  });
+
+  const handleSettingsChange = useCallback((settings: Partial<EditorSettings>) => {
+    setEditorSettings(s => ({ ...s, ...settings }));
+  }, []);
 
   const updateSprite = useCallback((id: string, updates: Partial<Sprite>) => {
     setSprites(s => s.map(sprite => sprite.id === id ? { ...sprite, ...updates } : sprite));
@@ -163,6 +173,8 @@ export default function SpriteWeaverMain() {
         onImport={handleImageImport}
         onExport={handleExport}
         importInputRef={importInputRef}
+        editorSettings={editorSettings}
+        onSettingsChange={handleSettingsChange}
       />
       <div className="flex flex-1 overflow-hidden">
         <ControlsPanel
@@ -174,8 +186,6 @@ export default function SpriteWeaverMain() {
           imageLoaded={!!image}
           selectedSpriteId={selectedSpriteId}
           onSelectSprite={setSelectedSpriteId}
-          textureFilter={textureFilter}
-          onTextureFilterChange={setTextureFilter}
         />
         <Workspace
           image={image}
@@ -184,7 +194,7 @@ export default function SpriteWeaverMain() {
           selectedSpriteId={selectedSpriteId}
           onSelectSprite={setSelectedSpriteId}
           onUpdateSpriteRect={updateSpriteRect}
-          textureFilter={textureFilter}
+          editorSettings={editorSettings}
           onViewStateChange={setViewState}
         />
         <PropertiesPanel

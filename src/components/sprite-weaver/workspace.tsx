@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { Sprite, Rect, TextureFilter } from './types';
+import type { Sprite, Rect, EditorSettings } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Move } from 'lucide-react';
@@ -13,13 +13,13 @@ interface WorkspaceProps {
   selectedSpriteId: string | null;
   onSelectSprite: (id: string) => void;
   onUpdateSpriteRect: (id: string, rect: Partial<Rect>) => void;
-  textureFilter: TextureFilter;
+  editorSettings: EditorSettings;
   onViewStateChange: (state: { zoom: number; pan: { x: number; y: number } }) => void;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan';
 
-export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelectSprite, onUpdateSpriteRect, textureFilter, onViewStateChange }: WorkspaceProps) {
+export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelectSprite, onUpdateSpriteRect, editorSettings, onViewStateChange }: WorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -183,6 +183,9 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
     };
   }, []);
 
+  const { textureFilter, borderWidth, handleSize, pivotSize } = editorSettings;
+  const handleOffset = handleSize / 2;
+
   return (
     <div
       ref={containerRef}
@@ -208,7 +211,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
           {sprites.map(sprite => (
             <div
               key={sprite.id}
-              className={cn("absolute border-2 cursor-move select-none", 
+              className={cn("absolute cursor-move select-none", 
                 selectedSpriteId === sprite.id ? 'border-accent' : 'border-primary/50 hover:border-primary'
               )}
               style={{
@@ -216,20 +219,24 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
                 top: sprite.rect.y,
                 width: sprite.rect.width,
                 height: sprite.rect.height,
+                borderWidth: `${borderWidth}px`,
               }}
               onMouseDown={(e) => handleMouseDown(e, 'move', sprite.id)}
             >
               {selectedSpriteId === sprite.id && (
                 <>
-                  <div className="absolute -left-1.5 -top-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-tl', sprite.id)} />
-                  <div className="absolute -right-1.5 -top-1.5 h-3 w-3 cursor-nesw-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-tr', sprite.id)} />
-                  <div className="absolute -left-1.5 -bottom-1.5 h-3 w-3 cursor-nesw-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-bl', sprite.id)} />
-                  <div className="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-br', sprite.id)} />
-                  <div className="absolute left-1/2 -top-1.5 h-3 w-3 -translate-x-1/2 cursor-ns-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
-                  <div className="absolute left-1/2 -bottom-1.5 h-3 w-3 -translate-x-1/2 cursor-ns-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
-                  <div className="absolute -left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
-                  <div className="absolute -right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-accent bg-card" onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
-                  <div className="pointer-events-none absolute h-3 w-3 rounded-full bg-destructive" style={{ left: `calc(${sprite.pivot.x}px - 6px)`, top: `calc(${sprite.pivot.y}px - 6px)` }}/>
+                  {/* Corners */}
+                  <div className="absolute cursor-nwse-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, left: `-${handleOffset+borderWidth}px`, top: `-${handleOffset+borderWidth}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-tl', sprite.id)} />
+                  <div className="absolute cursor-nesw-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, right: `-${handleOffset+borderWidth}px`, top: `-${handleOffset+borderWidth}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-tr', sprite.id)} />
+                  <div className="absolute cursor-nesw-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, left: `-${handleOffset+borderWidth}px`, bottom: `-${handleOffset+borderWidth}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-bl', sprite.id)} />
+                  <div className="absolute cursor-nwse-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, right: `-${handleOffset+borderWidth}px`, bottom: `-${handleOffset+borderWidth}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-br', sprite.id)} />
+                  {/* Edges */}
+                  <div className="absolute cursor-ns-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, left: `calc(50% - ${handleOffset}px)`, top: `-${handleOffset+borderWidth}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
+                  <div className="absolute cursor-ns-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, left: `calc(50% - ${handleOffset}px)`, bottom: `-${handleOffset+borderWidth}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
+                  <div className="absolute cursor-ew-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, left: `-${handleOffset+borderWidth}px`, top: `calc(50% - ${handleOffset}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
+                  <div className="absolute cursor-ew-resize rounded-full border-accent bg-card" style={{ borderWidth: `${borderWidth}px`, width: `${handleSize}px`, height: `${handleSize}px`, right: `-${handleOffset+borderWidth}px`, top: `calc(50% - ${handleOffset}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
+                  {/* Pivot */}
+                  <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize}px`, height: `${pivotSize}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2}px)` }}/>
                 </>
               )}
             </div>
