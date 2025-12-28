@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel, SliceConfig } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
@@ -51,6 +51,71 @@ export default function SpriteWeaverMain() {
   // State for the currently active tool in the workspace
   const [activeTool, setActiveTool] = useState<Tool>('select');
   const [activeChannel, setActiveChannel] = useState<Channel>('rgba');
+
+  // State for the slicing configuration
+  const [sliceConfig, setSliceConfig] = useState<SliceConfig>({
+    type: 'count',
+    rows: 1,
+    cols: 1,
+    cellWidth: 64,
+    cellHeight: 64,
+    offsetX: 0,
+    offsetY: 0,
+    paddingX: 0,
+    paddingY: 0,
+  });
+
+  /**
+   * Calculates the grid preview rectangles based on the current sliceConfig.
+   * This is memoized to avoid recalculation on every render.
+   */
+  const gridPreview = useMemo((): Rect[] => {
+    if (!imageSize.width || !imageSize.height) return [];
+
+    const { type, rows, cols, cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+    const previewRects: Rect[] = [];
+
+    const availableWidth = imageSize.width - offsetX;
+    const availableHeight = imageSize.height - offsetY;
+    if (availableWidth <= 0 || availableHeight <= 0) return [];
+    
+    let effectiveCellWidth = 0;
+    let effectiveCellHeight = 0;
+    let numCols = 0;
+    let numRows = 0;
+
+    if (type === 'count') {
+      effectiveCellWidth = availableWidth / cols;
+      effectiveCellHeight = availableHeight / rows;
+      numCols = cols;
+      numRows = rows;
+    } else { // type === 'size'
+      effectiveCellWidth = cellWidth;
+      effectiveCellHeight = cellHeight;
+      if (effectiveCellWidth <= 0 || effectiveCellHeight <= 0) return [];
+      numCols = Math.floor(availableWidth / effectiveCellWidth);
+      numRows = Math.floor(availableHeight / effectiveCellHeight);
+    }
+    
+    if (effectiveCellWidth <= 0 || effectiveCellHeight <= 0) return [];
+
+
+    for (let row = 0; row < numRows; row++) {
+      for (let col = 0; col < numCols; col++) {
+        const rect = {
+          x: Math.round(offsetX + col * effectiveCellWidth + paddingX),
+          y: Math.round(offsetY + row * effectiveCellHeight + paddingY),
+          width: Math.round(effectiveCellWidth - 2 * paddingX),
+          height: Math.round(effectiveCellHeight - 2 * paddingY),
+        };
+        if (rect.width > 0 && rect.height > 0) {
+            previewRects.push(rect);
+        }
+      }
+    }
+
+    return previewRects;
+  }, [sliceConfig, imageSize]);
 
   /**
    * Updates editor settings.
@@ -214,37 +279,21 @@ export default function SpriteWeaverMain() {
   };
 
   /**
-   * Automatically slices the spritesheet into a grid of sprites.
+   * Automatically slices the spritesheet into a grid of sprites based on the gridPreview.
    */
-  const handleGridSlice = (config: { rows: number; cols: number; offsetX: number; offsetY: number }) => {
-    if (!imageSize.width) return;
-    const { rows, cols, offsetX, offsetY } = config;
-    const newSprites: Sprite[] = [];
+  const handleGridSlice = () => {
+    if (!imageSize.width || gridPreview.length === 0) return;
     
-    const availableWidth = imageSize.width - offsetX;
-    const availableHeight = imageSize.height - offsetY;
-    if (availableWidth <= 0 || availableHeight <= 0) return;
-
-    const cellWidth = availableWidth / cols;
-    const cellHeight = availableHeight / rows;
-
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const id = `sprite_grid_${row}_${col}_${Date.now()}`;
-        const rect = {
-          x: Math.round(offsetX + col * cellWidth),
-          y: Math.round(offsetY + row * cellHeight),
-          width: Math.round(cellWidth),
-          height: Math.round(cellHeight),
-        };
-        newSprites.push({
+    const newSprites: Sprite[] = gridPreview.map((rect, index) => {
+        const id = `sprite_grid_${index}_${Date.now()}`;
+        return {
           id,
-          name: `Sprite ${row * cols + col + 1}`,
+          name: `Sprite ${index + 1}`,
           rect,
-          pivot: { x: Math.round(cellWidth / 2), y: Math.round(cellHeight / 2) },
-        });
-      }
-    }
+          pivot: { x: Math.round(rect.width / 2), y: Math.round(rect.height / 2) },
+        };
+    });
+
     setSprites(newSprites);
     setSelectedForExport(new Set(newSprites.map(s => s.id)));
     setSelectedSpriteId(newSprites.length > 0 ? newSprites[0].id : null);
@@ -306,7 +355,7 @@ export default function SpriteWeaverMain() {
         imageInfo={imageInfo}
       />
       <ResizablePanelGroup direction="horizontal" className="flex flex-1 overflow-hidden">
-        <ResizablePanel defaultSize={20} minSize={15} collapsible={true} collapsedSize={0}>
+        <ResizablePanel defaultSize={25} minSize={18} maxSize={40} collapsible={true} collapsedSize={0}>
           <ControlsPanel
             sprites={sprites}
             onGridSlice={handleGridSlice}
@@ -320,6 +369,8 @@ export default function SpriteWeaverMain() {
             onSetSelectedForExport={setSelectedForExport}
             accordionValue={accordionValue}
             onAccordionValueChange={setAccordionValue}
+            sliceConfig={sliceConfig}
+            onSliceConfigChange={setSliceConfig}
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
@@ -338,6 +389,7 @@ export default function SpriteWeaverMain() {
             onSetTool={setActiveTool}
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
+            gridPreview={gridPreview}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />

@@ -22,3 +22,17 @@ export type EditorSettings = {
 export type Tool = 'select' | 'pan';
 
 export type Channel = 'rgba' | 'r' | 'g' | 'b' | 'a';
+
+export type SliceType = 'count' | 'size';
+
+export type SliceConfig = {
+  type: SliceType;
+  rows: number;
+  cols: number;
+  cellWidth: number;
+  cellHeight: number;
+  offsetX: number;
+  offsetY: number;
+  paddingX: number;
+  paddingY: number;
+};

@@ -15,14 +15,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon } from 'lucide-react';
-import type { Sprite } from './types';
+import type { Sprite, SliceConfig, SliceType } from './types';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface ControlsPanelProps {
   sprites: Sprite[];
   selectedSpriteId: string | null;
-  onGridSlice: (config: { rows: number; cols: number; offsetX: number; offsetY: number }) => void;
+  onGridSlice: () => void;
   onAddSprite: () => void;
   onSelectSprite: (id: string) => void;
   onDeleteSprite: (id: string) => void;
@@ -32,6 +33,8 @@ interface ControlsPanelProps {
   onSetSelectedForExport: (value: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
   accordionValue: string[];
   onAccordionValueChange: (value: string[]) => void;
+  sliceConfig: SliceConfig;
+  onSliceConfigChange: (config: Partial<SliceConfig>) => void;
 }
 
 export function ControlsPanel({
@@ -47,12 +50,13 @@ export function ControlsPanel({
   onSetSelectedForExport,
   accordionValue,
   onAccordionValueChange,
+  sliceConfig,
+  onSliceConfigChange,
 }: ControlsPanelProps) {
-  const [gridConfig, setGridConfig] = React.useState({ rows: 1, cols: 1, offsetX: 0, offsetY: 0 });
 
   const handleGridSlice = (e: React.FormEvent) => {
     e.preventDefault();
-    onGridSlice(gridConfig);
+    onGridSlice();
   };
   
   const handleToggleAllForExport = (checked: boolean) => {
@@ -85,32 +89,67 @@ export function ControlsPanel({
           <AccordionTrigger className="px-6">
             <div className="flex items-center gap-2">
               <LayoutGrid className="h-5 w-5" />
-              <h3 className="font-semibold">Automatic Slicing</h3>
+              <h3 className="font-semibold">Slicing</h3>
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-6">
-            <form onSubmit={handleGridSlice} className="grid gap-4">
-              <p className="text-sm text-muted-foreground">Define a grid to automatically slice sprites.</p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="rows">Rows</Label>
-                  <Input id="rows" type="number" value={gridConfig.rows} onChange={(e) => setGridConfig(c => ({...c, rows: parseInt(e.target.value, 10) || 1}))} min="1" />
+            <Tabs value={sliceConfig.type} onValueChange={(value) => onSliceConfigChange({ type: value as SliceType })} className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="count">By Count</TabsTrigger>
+                <TabsTrigger value="size">By Size</TabsTrigger>
+              </TabsList>
+              <form onSubmit={handleGridSlice}>
+                <TabsContent value="count">
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="cols">Columns</Label>
+                                <Input id="cols" type="number" value={sliceConfig.cols} onChange={(e) => onSliceConfigChange({ cols: parseInt(e.target.value, 10) || 1})} min="1" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="rows">Rows</Label>
+                                <Input id="rows" type="number" value={sliceConfig.rows} onChange={(e) => onSliceConfigChange({ rows: parseInt(e.target.value, 10) || 1})} min="1" />
+                            </div>
+                        </div>
+                    </div>
+                </TabsContent>
+                <TabsContent value="size">
+                   <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="cellWidth">Cell Width</Label>
+                                <Input id="cellWidth" type="number" value={sliceConfig.cellWidth} onChange={(e) => onSliceConfigChange({ cellWidth: parseInt(e.target.value, 10) || 1})} min="1" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="cellHeight">Cell Height</Label>
+                                <Input id="cellHeight" type="number" value={sliceConfig.cellHeight} onChange={(e) => onSliceConfigChange({ cellHeight: parseInt(e.target.value, 10) || 1})} min="1" />
+                            </div>
+                        </div>
+                    </div>
+                </TabsContent>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="offsetX">Offset X</Label>
+                        <Input id="offsetX" type="number" value={sliceConfig.offsetX} onChange={(e) => onSliceConfigChange({ offsetX: parseInt(e.target.value, 10) || 0})} min="0" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="offsetY">Offset Y</Label>
+                        <Input id="offsetY" type="number" value={sliceConfig.offsetY} onChange={(e) => onSliceConfigChange({ offsetY: parseInt(e.target.value, 10) || 0})} min="0" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="paddingX">Padding X</Label>
+                        <Input id="paddingX" type="number" value={sliceConfig.paddingX} onChange={(e) => onSliceConfigChange({ paddingX: parseInt(e.target.value, 10) || 0})} min="0" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="paddingY">Padding Y</Label>
+                        <Input id="paddingY" type="number" value={sliceConfig.paddingY} onChange={(e) => onSliceConfigChange({ paddingY: parseInt(e.target.value, 10) || 0})} min="0" />
+                    </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cols">Columns</Label>
-                  <Input id="cols" type="number" value={gridConfig.cols} onChange={(e) => setGridConfig(c => ({...c, cols: parseInt(e.target.value, 10) || 1}))} min="1" />
-                </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="offsetX">Offset X</Label>
-                  <Input id="offsetX" type="number" value={gridConfig.offsetX} onChange={(e) => setGridConfig(c => ({...c, offsetX: parseInt(e.target.value, 10) || 0}))} min="0" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="offsetY">Offset Y</Label>
-                  <Input id="offsetY" type="number" value={gridConfig.offsetY} onChange={(e) => setGridConfig(c => ({...c, offsetY: parseInt(e.target.value, 10) || 0}))} min="0" />
-                </div>
-              </div>
-              <Button type="submit" disabled={!imageLoaded}>Slice by Grid</Button>
-            </form>
+
+                <Button type="submit" disabled={!imageLoaded} className="w-full mt-4">Slice</Button>
+              </form>
+            </Tabs>
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="sprites">
