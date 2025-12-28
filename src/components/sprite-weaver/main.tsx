@@ -44,7 +44,7 @@ export default function SpriteWeaverMain() {
   
   // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
-    textureFilter: 'bilinear',
+    textureFilter: 'point',
     showGrid: false,
   });
 
@@ -85,28 +85,28 @@ export default function SpriteWeaverMain() {
     let numRows = 0;
 
     if (type === 'count') {
-      effectiveCellWidth = availableWidth / cols;
-      effectiveCellHeight = availableHeight / rows;
+      if (cols <= 0 || rows <= 0) return [];
+      effectiveCellWidth = (availableWidth - (cols - 1) * paddingX) / cols;
+      effectiveCellHeight = (availableHeight - (rows - 1) * paddingY) / rows;
       numCols = cols;
       numRows = rows;
     } else { // type === 'size'
       effectiveCellWidth = cellWidth;
       effectiveCellHeight = cellHeight;
       if (effectiveCellWidth <= 0 || effectiveCellHeight <= 0) return [];
-      numCols = Math.floor(availableWidth / effectiveCellWidth);
-      numRows = Math.floor(availableHeight / effectiveCellHeight);
+      numCols = Math.floor((availableWidth + paddingX) / (effectiveCellWidth + paddingX));
+      numRows = Math.floor((availableHeight + paddingY) / (effectiveCellHeight + paddingY));
     }
     
     if (effectiveCellWidth <= 0 || effectiveCellHeight <= 0) return [];
 
-
     for (let row = 0; row < numRows; row++) {
       for (let col = 0; col < numCols; col++) {
         const rect = {
-          x: Math.round(offsetX + col * effectiveCellWidth + paddingX),
-          y: Math.round(offsetY + row * effectiveCellHeight + paddingY),
-          width: Math.round(effectiveCellWidth - 2 * paddingX),
-          height: Math.round(effectiveCellHeight - 2 * paddingY),
+          x: offsetX + col * (effectiveCellWidth + paddingX),
+          y: offsetY + row * (effectiveCellHeight + paddingY),
+          width: effectiveCellWidth,
+          height: effectiveCellHeight,
         };
         if (rect.width > 0 && rect.height > 0) {
             previewRects.push(rect);
@@ -390,6 +390,7 @@ export default function SpriteWeaverMain() {
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
             gridPreview={gridPreview}
+            accordionValue={accordionValue}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />
@@ -406,5 +407,3 @@ export default function SpriteWeaverMain() {
     </div>
   );
 }
-
-    

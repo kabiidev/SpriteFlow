@@ -23,6 +23,7 @@ interface WorkspaceProps {
   activeChannel: Channel;
   onSetChannel: (channel: Channel) => void;
   gridPreview: Rect[];
+  accordionValue: string[];
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
@@ -36,7 +37,7 @@ export function Workspace({
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
-  gridPreview
+  gridPreview, accordionValue
 }: WorkspaceProps) {
   // Ref to the main container div, used to calculate dimensions for centering/panning.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -390,7 +391,6 @@ export function Workspace({
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',
-          willChange: 'transform'
         }}
       >
         {image && (
@@ -426,17 +426,22 @@ export function Workspace({
             </svg>
             
             {/* Layer 1: The spritesheet image */}
-            <img 
-              src={image}
-              width={imageSize.width}
-              height={imageSize.height}
-              className={cn(
-                "absolute top-0 left-0 pointer-events-none",
-                textureFilter === 'point' ? 'image-pixelated' : ''
-              )}
-              style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}
-              alt="Sprite Sheet"
-            />
+            <div
+                className="absolute top-0 left-0"
+                style={{ width: imageSize.width, height: imageSize.height, willChange: 'transform' }}
+            >
+                <img 
+                    src={image}
+                    width={imageSize.width}
+                    height={imageSize.height}
+                    className={cn(
+                        "absolute top-0 left-0 pointer-events-none",
+                        textureFilter === 'point' ? 'image-pixelated' : ''
+                    )}
+                    style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}
+                    alt="Sprite Sheet"
+                />
+            </div>
             
             {/* Layer 2: The pixel grid (visible only when zoomed in) */}
              {showGrid && zoom > 4 && (
@@ -452,7 +457,7 @@ export function Workspace({
               viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
               >
                 {/* Grid Slice Preview */}
-                {gridPreview.map((rect, i) => (
+                {image && accordionValue.includes('slicing') && gridPreview.map((rect, i) => (
                   <rect
                     key={`grid-preview-${i}`}
                     x={rect.x}
@@ -474,7 +479,6 @@ export function Workspace({
                       fill="none"
                       stroke="hsl(var(--accent))"
                       strokeWidth={1 / zoom}
-                      strokeDasharray="2 2"
                     />
                 )}
                 {/* Marquee for the selected sprite */}
