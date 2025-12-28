@@ -32,8 +32,8 @@ export default function SpriteWeaverMain() {
   const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
   
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
-    textureFilter: 'point',
-    showGrid: true,
+    textureFilter: 'bilinear',
+    showGrid: false,
   });
 
   const [activeTool, setActiveTool] = useState<Tool>('select');
@@ -50,10 +50,26 @@ export default function SpriteWeaverMain() {
   const updateSpriteRect = useCallback((id: string, rectUpdates: Partial<Rect>) => {
     setSprites(s => s.map(sprite => {
       if (sprite.id !== id) return sprite;
+      
       const newRect = { ...sprite.rect, ...rectUpdates };
+
+      if (newRect.width < 1) newRect.width = 1;
+      if (newRect.height < 1) newRect.height = 1;
+
+      if (imageSize.width > 0) {
+        if (newRect.x < 0) newRect.x = 0;
+        if (newRect.y < 0) newRect.y = 0;
+        if (newRect.x + newRect.width > imageSize.width) {
+            newRect.x = imageSize.width - newRect.width;
+        }
+        if (newRect.y + newRect.height > imageSize.height) {
+            newRect.y = imageSize.height - newRect.height;
+        }
+      }
+
       return { ...sprite, rect: newRect };
     }));
-  }, []);
+  }, [imageSize]);
 
   const handleImageImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -96,7 +112,7 @@ export default function SpriteWeaverMain() {
     } else {
       const newSpriteWidth = 64;
       const newSpriteHeight = 64;
-      // Get the center of the viewport in canvas coordinates
+      
       const viewportCenterX = (workspaceContainerRef.current && viewState.pan.x) ? (-viewState.pan.x + workspaceContainerRef.current.clientWidth / 2) / viewState.zoom : imageSize.width / 2;
       const viewportCenterY = (workspaceContainerRef.current && viewState.pan.y) ? (-viewState.pan.y + workspaceContainerRef.current.clientHeight / 2) / viewState.zoom : imageSize.height / 2;
       

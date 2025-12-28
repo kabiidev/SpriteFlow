@@ -64,8 +64,15 @@ export function Workspace({
   const getMousePosOnCanvas = useCallback((e: React.MouseEvent | MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left - pan.x) / zoom;
-    const y = (e.clientY - rect.top - pan.y) / zoom;
+
+    const elementZoom = rect.width / containerRef.current.offsetWidth;
+    const clientX = e.clientX / elementZoom;
+    const clientY = e.clientY / elementZoom;
+    const rectX = rect.x / elementZoom;
+    const rectY = rect.y / elementZoom;
+
+    const x = (clientX - rectX - pan.x) / zoom;
+    const y = (clientY - rectY - pan.y) / zoom;
     return { x, y };
   }, [pan, zoom]);
 
@@ -288,6 +295,7 @@ export function Workspace({
 
   const gridPatternId = React.useId();
   const channelFilterId = React.useId();
+  const renderKey = `${editorSettings.showGrid}-${editorSettings.textureFilter}`;
 
   return (
     <div
@@ -321,7 +329,7 @@ export function Workspace({
         }}
       >
         {image && (
-          <div className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
+          <div key={renderKey} className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
             <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
               <defs>
                   {showGrid && zoom > 4 && (
