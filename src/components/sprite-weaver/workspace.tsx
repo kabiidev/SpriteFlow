@@ -353,7 +353,6 @@ export function Workspace({
   // Unique IDs for SVG definitions.
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
-  const pixelSelectionPatternId = React.useId();
 
   return (
     <div
@@ -422,11 +421,6 @@ export function Workspace({
                       strokeWidth={1 / zoom}
                     />
                   </pattern>
-                  {/* SVG pattern for the pixel selection marquee */}
-                   <pattern id={pixelSelectionPatternId} x="0" y="0" width={2} height={2} patternUnits="userSpaceOnUse">
-                      <rect x="0" y="0" width="1" height="1" fill="hsl(var(--accent))" />
-                      <rect x="1" y="1" width="1" height="1" fill="hsl(var(--accent))" />
-                    </pattern>
               </defs>
             </svg>
             
@@ -450,26 +444,45 @@ export function Workspace({
               </svg>
             )}
 
-            {/* Layer 3: The pixel selection marquee for creating a new sprite */}
-            {dragInfo?.action === 'create' && dragInfo.newRect && (
-               <svg 
-                className="absolute top-0 left-0 w-full h-full pointer-events-none"
-                style={{ width: imageSize.width, height: imageSize.height }}
-                viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
+            {/* Layer 3: The selection marquee for creating a new sprite or showing the selected one */}
+            <svg 
+              className="absolute top-0 left-0 w-full h-full pointer-events-none"
+              style={{ width: imageSize.width, height: imageSize.height }}
+              viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
               >
-                  <rect
-                    x={dragInfo.newRect.x}
-                    y={dragInfo.newRect.y}
-                    width={dragInfo.newRect.width}
-                    height={dragInfo.newRect.height}
-                    fill="none"
-                    stroke={`url(#${pixelSelectionPatternId})`}
-                    strokeWidth={1 / zoom}
-                  />
-              </svg>
-            )}
+                {/* Marquee for creating a new sprite */}
+                {dragInfo?.action === 'create' && dragInfo.newRect && (
+                    <rect
+                      x={dragInfo.newRect.x}
+                      y={dragInfo.newRect.y}
+                      width={dragInfo.newRect.width}
+                      height={dragInfo.newRect.height}
+                      fill="none"
+                      stroke="hsl(var(--accent))"
+                      strokeWidth={1 / zoom}
+                      strokeDasharray="2 2"
+                    />
+                )}
+                {/* Marquee for the selected sprite */}
+                {sprites.map(sprite => (
+                   selectedSpriteId === sprite.id && (
+                     <rect
+                        key={`marquee-${sprite.id}`}
+                        x={sprite.rect.x}
+                        y={sprite.rect.y}
+                        width={sprite.rect.width}
+                        height={sprite.rect.height}
+                        fill="none"
+                        stroke="hsl(var(--accent))"
+                        strokeWidth={1 / zoom}
+                        strokeDasharray="2 2"
+                        className="pointer-events-none"
+                      />
+                   )
+                ))}
+            </svg>
 
-            {/* Layer 4: The defined sprites and their selection handles */}
+            {/* Layer 4: The defined sprites and their interaction handles */}
             {sprites.map(sprite => (
               <div
                 key={sprite.id}
@@ -482,9 +495,6 @@ export function Workspace({
                   width: sprite.rect.width,
                   height: sprite.rect.height,
                   boxSizing: 'content-box',
-                  // Use outline for a non-intrusive selection border
-                  outline: selectedSpriteId === sprite.id ? `1px solid hsl(var(--accent))` : 'none',
-                  outlineOffset: '0px'
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
