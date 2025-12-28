@@ -49,20 +49,8 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     if (isNaN(numValue) || !selectedSprite) {
       return;
     }
-  
-    const currentRect = selectedSprite.rect;
-    let newRect: Partial<Rect> = { [field]: numValue };
-  
-    // Clamp the values to be within the image bounds
-    if (field === 'x') {
-      newRect.x = Math.max(0, Math.min(numValue, imageSize.width - currentRect.width));
-    } else if (field === 'y') {
-      newRect.y = Math.max(0, Math.min(numValue, imageSize.height - currentRect.height));
-    } else if (field === 'width') {
-      newRect.width = Math.max(1, Math.min(numValue, imageSize.width - currentRect.x));
-    } else if (field === 'height') {
-      newRect.height = Math.max(1, Math.min(numValue, imageSize.height - currentRect.y));
-    }
+
+    const newRect: Partial<Rect> = { [field]: numValue };
     
     onUpdateSpriteRect(selectedSprite.id, newRect);
   };

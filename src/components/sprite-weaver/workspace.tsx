@@ -356,14 +356,13 @@ export function Workspace({
 
             {dragInfo?.action === 'create' && dragInfo.newRect && (
               <div
-                className="absolute"
+                className="absolute box-border"
                 style={{
                   left: dragInfo.newRect.x,
                   top: dragInfo.newRect.y,
                   width: dragInfo.newRect.width,
                   height: dragInfo.newRect.height,
                   outline: `1px solid hsl(var(--accent))`,
-                  boxSizing: 'border-box',
                 }}
               />
             )}
