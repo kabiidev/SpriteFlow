@@ -5,7 +5,7 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset } from './types';
+import type { Sprite, Rect, PivotPreset, TextureFilter } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, getPivotCoords } from '@/lib/sprite-utils';
 
@@ -18,7 +18,8 @@ export default function SpriteWeaverMain() {
   
   const [sprites, setSprites] = useState<Sprite[]>([]);
   const [selectedSpriteId, setSelectedSpriteId] = useState<string | null>(null);
-  const [pixelsPerUnit, setPixelsPerUnit] = useState(100); // For export
+  const [textureFilter, setTextureFilter] = useState<TextureFilter>('bilinear');
+  const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
   const updateSprite = useCallback((id: string, updates: Partial<Sprite>) => {
     setSprites(s => s.map(sprite => sprite.id === id ? { ...sprite, ...updates } : sprite));
@@ -57,11 +58,18 @@ export default function SpriteWeaverMain() {
   
   const handleAddSprite = () => {
     const newId = `sprite_${Date.now()}`;
+    
+    // Position new sprite in the center of the current view
+    const newSpriteWidth = 64;
+    const newSpriteHeight = 64;
+    const centerX = (-viewState.pan.x + (document.body.clientWidth / 2)) / viewState.zoom - newSpriteWidth / 2;
+    const centerY = (-viewState.pan.y + (document.body.clientHeight / 2)) / viewState.zoom - newSpriteHeight / 2;
+
     const newSprite: Sprite = {
       id: newId,
       name: `New Sprite ${sprites.length + 1}`,
-      rect: { x: 20, y: 20, width: 64, height: 64 },
-      pivot: { x: 32, y: 32 },
+      rect: { x: centerX, y: centerY, width: newSpriteWidth, height: newSpriteHeight },
+      pivot: { x: newSpriteWidth/2, y: newSpriteHeight/2 },
     };
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
@@ -88,7 +96,7 @@ export default function SpriteWeaverMain() {
     setSelectedSpriteId(newId);
   };
 
-  const handleGridSlice = (config: { rows: number; cols: number; padding: number; offset: number; }) => {
+  const handleGridSlice = (config: { rows: number; cols: number; }) => {
     if (!imageSize.width) return;
     const { rows, cols } = config;
     const newSprites: Sprite[] = [];
@@ -133,7 +141,7 @@ export default function SpriteWeaverMain() {
       });
       return;
     }
-    exportSprites(imageRef.current, sprites, pixelsPerUnit);
+    exportSprites(imageRef.current, sprites);
     toast({ title: 'Exporting Sprites', description: 'Your sprites are being downloaded.' });
   };
 
@@ -149,13 +157,15 @@ export default function SpriteWeaverMain() {
       <div className="flex flex-1 overflow-hidden">
         <ControlsPanel
           sprites={sprites}
-          selectedSpriteId={selectedSpriteId}
           onGridSlice={handleGridSlice}
           onAddSprite={handleAddSprite}
-          onSelectSprite={setSelectedSpriteId}
           onDeleteSprite={handleDeleteSprite}
           onDuplicateSprite={handleDuplicateSprite}
           imageLoaded={!!image}
+          selectedSpriteId={selectedSpriteId}
+          onSelectSprite={setSelectedSpriteId}
+          textureFilter={textureFilter}
+          onTextureFilterChange={setTextureFilter}
         />
         <Workspace
           image={image}
@@ -164,6 +174,8 @@ export default function SpriteWeaverMain() {
           selectedSpriteId={selectedSpriteId}
           onSelectSprite={setSelectedSpriteId}
           onUpdateSpriteRect={updateSpriteRect}
+          textureFilter={textureFilter}
+          onViewStateChange={setViewState}
         />
         <PropertiesPanel
           selectedSprite={selectedSprite}

@@ -11,3 +11,5 @@ export type Sprite = {
   rect: Rect;
   pivot: { x: number; y: number };
 };
+
+export type TextureFilter = 'point' | 'bilinear';

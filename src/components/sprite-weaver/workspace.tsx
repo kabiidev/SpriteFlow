@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { Sprite, Rect } from './types';
+import type { Sprite, Rect, TextureFilter } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Move } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 interface WorkspaceProps {
   image: string | null;
@@ -14,17 +13,22 @@ interface WorkspaceProps {
   selectedSpriteId: string | null;
   onSelectSprite: (id: string) => void;
   onUpdateSpriteRect: (id: string, rect: Partial<Rect>) => void;
+  textureFilter: TextureFilter;
+  onViewStateChange: (state: { zoom: number; pan: { x: number; y: number } }) => void;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan';
 
-export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelectSprite, onUpdateSpriteRect }: WorkspaceProps) {
-  const { toast } = useToast();
+export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelectSprite, onUpdateSpriteRect, textureFilter, onViewStateChange }: WorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId: string; startRect: Rect; startMouse: { x: number; y: number; }; } | null>(null);
+
+  useEffect(() => {
+    onViewStateChange({ zoom, pan });
+  }, [zoom, pan, onViewStateChange]);
 
   const centerAndFit = useCallback(() => {
     if (!imageSize.width || !containerRef.current) return;
@@ -47,7 +51,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
 
     if (action === 'pan') {
       setIsPanning(true);
-      setDragInfo({ action, spriteId: '', startRect: {x:0,y:0,w:0,h:0}, startMouse: { x: e.clientX, y: e.clientY } });
+      setDragInfo({ action, spriteId: '', startRect: {x:0,y:0,width:0,height:0}, startMouse: { x: e.clientX, y: e.clientY } });
       return;
     }
 
@@ -68,14 +72,18 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!dragInfo) return;
 
+    if (dragInfo.action === 'pan') {
+       const dx = e.clientX - dragInfo.startMouse.x;
+       const dy = e.clientY - dragInfo.startMouse.y;
+       setPan(prev => ({x: prev.x + dx, y: prev.y + dy}));
+       setDragInfo(prev => prev ? { ...prev, startMouse: { x: e.clientX, y: e.clientY } } : null);
+       return;
+    }
+    
     const dx = e.clientX / zoom - dragInfo.startMouse.x;
     const dy = e.clientY / zoom - dragInfo.startMouse.y;
     const { action, spriteId, startRect } = dragInfo;
 
-    if (action === 'pan') {
-      setPan(prev => ({x: prev.x + (e.clientX - dragInfo.startMouse.x * zoom), y: prev.y + (e.clientY - dragInfo.startMouse.y * zoom)}));
-      return;
-    }
 
     let newRect: Partial<Rect> = {};
 
@@ -177,7 +185,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
             transformOrigin: '0 0',
           }}
         >
-          <img src={image} alt="Sprite Sheet" className="pointer-events-none" />
+          <img src={image} alt="Sprite Sheet" className={cn("pointer-events-none", textureFilter === 'point' ? 'image-pixelated' : '')} />
           {sprites.map(sprite => (
             <div
               key={sprite.id}

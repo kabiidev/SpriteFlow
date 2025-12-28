@@ -20,8 +20,7 @@ export function getPivotCoords(preset: PivotPreset, rect: Rect): { x: number; y:
 
 export async function exportSprites(
   image: HTMLImageElement,
-  sprites: Sprite[],
-  pixelsPerUnit: number
+  sprites: Sprite[]
 ): Promise<void> {
   for (const sprite of sprites) {
     const canvas = document.createElement('canvas');
