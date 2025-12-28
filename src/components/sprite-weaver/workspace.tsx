@@ -348,7 +348,6 @@ export function Workspace({
   // Constants for handle sizes.
   const handleSize = 8;
   const pivotSize = 6;
-  const handleOffset = handleSize / 2;
 
   // Unique IDs for SVG definitions.
   const channelFilterId = React.useId();
@@ -460,7 +459,6 @@ export function Workspace({
                       fill="none"
                       stroke="hsl(var(--accent))"
                       strokeWidth={1 / zoom}
-                      strokeDasharray="2 2"
                     />
                 )}
                 {/* Marquee for the selected sprite */}
@@ -475,7 +473,6 @@ export function Workspace({
                         fill="none"
                         stroke="hsl(var(--accent))"
                         strokeWidth={1 / zoom}
-                        strokeDasharray="2 2"
                         className="pointer-events-none"
                       />
                    )
@@ -502,15 +499,15 @@ export function Workspace({
                 {selectedSpriteId === sprite.id && (
                   <>
                     {/* Corners */}
-                    <div className="absolute cursor-nwse-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `-${(handleOffset) / zoom}px`, top: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-tl', sprite.id)} />
-                    <div className="absolute cursor-nesw-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, top: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-tr', sprite.id)} />
-                    <div className="absolute cursor-nesw-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `-${(handleOffset) / zoom}px`, bottom: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-bl', sprite.id)} />
-                    <div className="absolute cursor-nwse-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, bottom: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-br', sprite.id)} />
+                    <div className="absolute cursor-nwse-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `0`, top: `0`, transform: 'translate(-50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-tl', sprite.id)} />
+                    <div className="absolute cursor-nesw-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `0`, top: `0`, transform: 'translate(50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-tr', sprite.id)} />
+                    <div className="absolute cursor-nesw-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `0`, bottom: `0`, transform: 'translate(-50%, 50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-bl', sprite.id)} />
+                    <div className="absolute cursor-nwse-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `0`, bottom: `0`, transform: 'translate(50%, 50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-br', sprite.id)} />
                     {/* Edges */}
-                    <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `calc(50% - ${handleOffset / zoom}px)`, top: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
-                    <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `calc(50% - ${handleOffset / zoom}px)`, bottom: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
-                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${handleOffset / zoom}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
-                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${handleOffset / zoom}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
+                    <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `50%`, top: `0`, transform: 'translate(-50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
+                    <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `50%`, bottom: `0`, transform: 'translate(-50%, 50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
+                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `0`, top: `50%`, transform: 'translate(-50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
+                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `0`, top: `50%`, transform: 'translate(50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
                     {/* Pivot */}
                     <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize/zoom}px`, height: `${pivotSize/zoom}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2/zoom}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2/zoom}px)` }}/>
                   </>
