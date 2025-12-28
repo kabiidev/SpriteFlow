@@ -92,7 +92,12 @@ export default function SpriteWeaverMain() {
     const newSprite: Sprite = {
       id: newId,
       name: `New Sprite ${sprites.length + 1}`,
-      rect: newSpriteRect,
+      rect: {
+        x: Math.round(newSpriteRect.x),
+        y: Math.round(newSpriteRect.y),
+        width: Math.round(newSpriteRect.width),
+        height: Math.round(newSpriteRect.height),
+      },
       pivot: { x: newSpriteRect.width/2, y: newSpriteRect.height/2 },
     };
     setSprites(s => [...s, newSprite]);
@@ -221,3 +226,5 @@ export default function SpriteWeaverMain() {
     </div>
   );
 }
+
+    

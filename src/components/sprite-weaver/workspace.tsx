@@ -32,7 +32,7 @@ export function Workspace({
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; } | null>(null);
+  const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; newRect?: Rect } | null>(null);
 
   useEffect(() => {
     onViewStateChange({ zoom, pan });
@@ -113,13 +113,7 @@ export function Workspace({
             width: Math.abs(mousePos.x - startMouse.x),
             height: Math.abs(mousePos.y - startMouse.y),
         }
-        
-        if (dragInfo.spriteId) {
-             onUpdateSpriteRect(dragInfo.spriteId, newRect);
-        } else if (newRect.width > 1 && newRect.height > 1) { // Threshold to create
-            const newSpriteId = onAddSprite(newRect);
-            setDragInfo(d => d ? {...d, spriteId: newSpriteId, action: 'resize-br', startMouse: startMouse } : null);
-        }
+        setDragInfo(d => d ? {...d, newRect } : null);
         return;
     }
     
@@ -184,16 +178,21 @@ export function Workspace({
     if (newRect.height && newRect.height < 1) newRect.height = 1;
     
     onUpdateSpriteRect(spriteId, {
-      x: Math.round(newRect.x!) || 0,
-      y: Math.round(newRect.y!) || 0,
-      width: Math.round(newRect.width!) || 0,
-      height: Math.round(newRect.height!) || 0,
+      x: 'x' in newRect ? Math.round(newRect.x!) : undefined,
+      y: 'y' in newRect ? Math.round(newRect.y!) : undefined,
+      width: 'width' in newRect ? Math.round(newRect.width!) : undefined,
+      height: 'height' in newRect ? Math.round(newRect.height!) : undefined,
     });
-  }, [dragInfo, onUpdateSpriteRect, zoom, imageSize, onAddSprite]);
+  }, [dragInfo, onUpdateSpriteRect, zoom, imageSize]);
 
   const handleMouseUp = useCallback(() => {
+    if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
+      if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
+        onAddSprite(dragInfo.newRect);
+      }
+    }
     setDragInfo(null);
-  }, []);
+  }, [dragInfo, onAddSprite]);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -299,6 +298,20 @@ export function Workspace({
               </svg>
             )}
 
+            {dragInfo?.action === 'create' && dragInfo.newRect && (
+              <div
+                className="absolute border-accent"
+                style={{
+                  left: dragInfo.newRect.x,
+                  top: dragInfo.newRect.y,
+                  width: dragInfo.newRect.width,
+                  height: dragInfo.newRect.height,
+                  borderWidth: `${borderWidth / zoom}px`,
+                  boxSizing: 'border-box'
+                }}
+              />
+            )}
+
             {sprites.map(sprite => (
               <div
                 key={sprite.id}
@@ -371,3 +384,5 @@ export function Workspace({
     </div>
   );
 }
+
+    
