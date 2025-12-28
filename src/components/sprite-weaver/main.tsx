@@ -14,6 +14,8 @@ export default function SpriteWeaverMain() {
   const { toast } = useToast();
   const [image, setImage] = useState<string | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const [imageInfo, setImageInfo] = useState<{ name: string; size: number; width: number; height: number; } | null>(null);
+
   const imageRef = useRef<HTMLImageElement | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   
@@ -26,8 +28,6 @@ export default function SpriteWeaverMain() {
   
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
     textureFilter: 'point',
-    handleSize: 10,
-    pivotSize: 6,
     showGrid: true,
   });
 
@@ -46,24 +46,20 @@ export default function SpriteWeaverMain() {
     setSprites(s => s.map(sprite => {
       if (sprite.id !== id) return sprite;
       const newRect = { ...sprite.rect, ...rectUpdates };
-      const oldPivotPreset = Object.entries(getPivotCoords('center', sprite.rect)).every(
-          ([key, value]) => value === sprite.pivot[key as 'x'|'y']
-      ) ? 'center' : null;
-
-      const newPivot = oldPivotPreset ? getPivotCoords(oldPivotPreset, newRect) : sprite.pivot;
-      
-      return { ...sprite, rect: newRect, pivot: newPivot };
+      return { ...sprite, rect: newRect };
     }));
   }, []);
 
   const handleImageImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setImageInfo({ name: file.name, size: file.size, width: 0, height: 0 });
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
           setImageSize({ width: img.width, height: img.height });
+          setImageInfo(info => info ? {...info, width: img.width, height: img.height} : null);
           setImage(e.target?.result as string);
           imageRef.current = img;
           setSprites([]);
@@ -235,6 +231,7 @@ export default function SpriteWeaverMain() {
         importInputRef={importInputRef}
         editorSettings={editorSettings}
         onSettingsChange={handleSettingsChange}
+        imageInfo={imageInfo}
       />
       <div className="flex flex-1 overflow-hidden">
         <ControlsPanel
@@ -250,6 +247,7 @@ export default function SpriteWeaverMain() {
           onSetSelectedForExport={setSelectedForExport}
           accordionValue={accordionValue}
           onAccordionValueChange={setAccordionValue}
+          imageInfo={imageInfo}
         />
         <Workspace
           containerRef={containerRef}

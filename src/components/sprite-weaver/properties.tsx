@@ -12,6 +12,7 @@ import { getPivotCoords } from '@/lib/sprite-utils';
 import { Crosshair } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PivotPreset } from './types';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface PropertiesPanelProps {
   selectedSprite: Sprite | undefined;
@@ -49,21 +50,25 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     if (isNaN(numValue) || !selectedSprite) {
       return;
     }
-
-    const newRect = { ...selectedSprite.rect };
-    newRect[field] = numValue;
-
+  
+    const currentRect = selectedSprite.rect;
+    let newRect: Partial<Rect> = {};
+  
     if (field === 'x') {
-      newRect[field] = Math.max(0, Math.min(numValue, imageSize.width - newRect.width));
+      const clampedX = Math.max(0, Math.min(numValue, imageSize.width - currentRect.width));
+      newRect.x = clampedX;
     } else if (field === 'y') {
-      newRect[field] = Math.max(0, Math.min(numValue, imageSize.height - newRect.height));
+      const clampedY = Math.max(0, Math.min(numValue, imageSize.height - currentRect.height));
+      newRect.y = clampedY;
     } else if (field === 'width') {
-      newRect[field] = Math.max(1, Math.min(numValue, imageSize.width - newRect.x));
+      const clampedWidth = Math.max(1, Math.min(numValue, imageSize.width - currentRect.x));
+      newRect.width = clampedWidth;
     } else if (field === 'height') {
-      newRect[field] = Math.max(1, Math.min(numValue, imageSize.height - newRect.y));
+      const clampedHeight = Math.max(1, Math.min(numValue, imageSize.height - currentRect.y));
+      newRect.height = clampedHeight;
     }
-
-    onUpdateSpriteRect(selectedSprite.id, { [field]: newRect[field] });
+    
+    onUpdateSpriteRect(selectedSprite.id, newRect);
   };
   
   const handlePivotChange = (axis: 'x' | 'y', value: string) => {
@@ -82,85 +87,87 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   };
 
   return (
-    <Card className="h-full w-80 rounded-none border-t-0 border-r-0 border-l">
-      <CardHeader>
+    <Card className="h-full w-80 rounded-none border-t-0 border-r-0 border-l flex flex-col">
+       <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <Pen className="h-5 w-5" />
             Sprite Properties
         </CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-6">
-        <div className="space-y-2">
-          <Label htmlFor="sprite-name">Name</Label>
-          <Input 
-            id="sprite-name" 
-            value={selectedSprite.name} 
-            onChange={(e) => onUpdateSprite(selectedSprite.id, { name: e.target.value })}
-          />
-        </div>
-        
-        <Separator />
+      <ScrollArea className="flex-1">
+        <CardContent className="grid gap-6">
+          <div className="space-y-2">
+            <Label htmlFor="sprite-name">Name</Label>
+            <Input 
+              id="sprite-name" 
+              value={selectedSprite.name} 
+              onChange={(e) => onUpdateSprite(selectedSprite.id, { name: e.target.value })}
+            />
+          </div>
+          
+          <Separator />
 
-        <div>
-            <h4 className="mb-4 font-semibold">Transform</h4>
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="pos-x">X</Label>
-                    <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x)} onChange={e => handleRectChange('x', e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="pos-y">Y</Label>
-                    <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y)} onChange={e => handleRectChange('y', e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="width">Width</Label>
-                    <Input id="width" type="number" value={Math.round(selectedSprite.rect.width)} onChange={e => handleRectChange('width', e.target.value)} min="1" />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="height">Height</Label>
-                    <Input id="height" type="number" value={Math.round(selectedSprite.rect.height)} onChange={e => handleRectChange('height', e.target.value)} min="1" />
-                </div>
-            </div>
-        </div>
+          <div>
+              <h4 className="mb-4 font-semibold">Transform</h4>
+              <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                      <Label htmlFor="pos-x">X</Label>
+                      <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x)} onChange={e => handleRectChange('x', e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="pos-y">Y</Label>
+                      <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y)} onChange={e => handleRectChange('y', e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="width">Width</Label>
+                      <Input id="width" type="number" value={Math.round(selectedSprite.rect.width)} onChange={e => handleRectChange('width', e.target.value)} min="1" />
+                  </div>
+                  <div className="space-y-2">
+                      <Label htmlFor="height">Height</Label>
+                      <Input id="height" type="number" value={Math.round(selectedSprite.rect.height)} onChange={e => handleRectChange('height', e.target.value)} min="1" />
+                  </div>
+              </div>
+          </div>
 
-        <Separator />
-        
-        <div>
-            <h4 className="mb-2 font-semibold flex items-center gap-2"><Crosshair className="h-4 w-4" /> Pivot Point</h4>
-            <div className="space-y-4">
-                <div>
-                    <Label className="text-xs text-muted-foreground">Presets</Label>
-                    <TooltipProvider>
-                    <div className="grid grid-cols-3 gap-1 mt-1">
-                        {pivotPresets.map(({ preset, label }) => (
-                        <Tooltip key={preset}>
-                            <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setPivotWithPreset(preset)}>
-                                <div className="h-3 w-3 rounded-full bg-primary/50" />
-                            </Button>
-                            </TooltipTrigger>
-                            <TooltipContent><p>{label}</p></TooltipContent>
-                        </Tooltip>
-                        ))}
-                    </div>
-                    </TooltipProvider>
-                </div>
-                <div>
-                    <Label className="text-xs text-muted-foreground">Custom Coordinates</Label>
-                    <div className="grid grid-cols-2 gap-4 mt-1">
-                        <div className="space-y-2">
-                            <Label htmlFor="pivot-x" className="text-sm">Pivot X</Label>
-                            <Input id="pivot-x" type="number" value={selectedSprite.pivot.x.toFixed(2)} onChange={e => handlePivotChange('x', e.target.value)} step="0.5" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="pivot-y" className="text-sm">Pivot Y</Label>
-                            <Input id="pivot-y" type="number" value={selectedSprite.pivot.y.toFixed(2)} onChange={e => handlePivotChange('y', e.target.value)} step="0.5" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-      </CardContent>
+          <Separator />
+          
+          <div>
+              <h4 className="mb-2 font-semibold flex items-center gap-2"><Crosshair className="h-4 w-4" /> Pivot Point</h4>
+              <div className="space-y-4">
+                  <div>
+                      <Label className="text-xs text-muted-foreground">Presets</Label>
+                      <TooltipProvider>
+                      <div className="grid grid-cols-3 gap-1 mt-1">
+                          {pivotPresets.map(({ preset, label }) => (
+                          <Tooltip key={preset}>
+                              <TooltipTrigger asChild>
+                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setPivotWithPreset(preset)}>
+                                  <div className="h-3 w-3 rounded-full bg-primary/50" />
+                              </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>{label}</p></TooltipContent>
+                          </Tooltip>
+                          ))}
+                      </div>
+                      </TooltipProvider>
+                  </div>
+                  <div>
+                      <Label className="text-xs text-muted-foreground">Custom Coordinates</Label>
+                      <div className="grid grid-cols-2 gap-4 mt-1">
+                          <div className="space-y-2">
+                              <Label htmlFor="pivot-x" className="text-sm">Pivot X</Label>
+                              <Input id="pivot-x" type="number" value={selectedSprite.pivot.x.toFixed(2)} onChange={e => handlePivotChange('x', e.target.value)} step="0.5" />
+                          </div>
+                          <div className="space-y-2">
+                              <Label htmlFor="pivot-y" className="text-sm">Pivot Y</Label>
+                              <Input id="pivot-y" type="number" value={selectedSprite.pivot.y.toFixed(2)} onChange={e => handlePivotChange('y', e.target.value)} step="0.5" />
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+        </CardContent>
+      </ScrollArea>
     </Card>
   );
 }

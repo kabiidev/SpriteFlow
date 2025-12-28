@@ -12,9 +12,9 @@ import {
 } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Slider } from '@/components/ui/slider';
 import { type EditorSettings, type TextureFilter } from './types';
 import { Switch } from '../ui/switch';
+import { Input } from '../ui/input';
 
 interface SpriteWeaverHeaderProps {
   onImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -22,6 +22,7 @@ interface SpriteWeaverHeaderProps {
   importInputRef: React.RefObject<HTMLInputElement>;
   editorSettings: EditorSettings;
   onSettingsChange: (settings: Partial<EditorSettings>) => void;
+  imageInfo: { name: string; size: number; width: number; height: number } | null;
 }
 
 export function SpriteWeaverHeader({
@@ -30,6 +31,7 @@ export function SpriteWeaverHeader({
   importInputRef,
   editorSettings,
   onSettingsChange,
+  imageInfo
 }: SpriteWeaverHeaderProps) {
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card px-4 md:px-6">
@@ -89,26 +91,6 @@ export function SpriteWeaverHeader({
                           <Label htmlFor="r2">Bilinear (Smooth)</Label>
                       </div>
                   </RadioGroup>
-              </div>
-               <div className="grid gap-4">
-                <Label>Resize Handle Size</Label>
-                <Slider 
-                  min={4} 
-                  max={16} 
-                  step={1} 
-                  value={[editorSettings.handleSize]} 
-                  onValueChange={([value]) => onSettingsChange({ handleSize: value })}
-                />
-              </div>
-               <div className="grid gap-4">
-                <Label>Pivot Handle Size</Label>
-                <Slider 
-                  min={4} 
-                  max={12} 
-                  step={1} 
-                  value={[editorSettings.pivotSize]} 
-                  onValueChange={([value]) => onSettingsChange({ pivotSize: value })}
-                />
               </div>
             </div>
           </SheetContent>

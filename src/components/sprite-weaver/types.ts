@@ -16,8 +16,6 @@ export type TextureFilter = 'point' | 'bilinear';
 
 export type EditorSettings = {
   textureFilter: TextureFilter;
-  handleSize: number;
-  pivotSize: number;
   showGrid: boolean;
 };
 
