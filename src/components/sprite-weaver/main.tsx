@@ -256,7 +256,7 @@ export default function SpriteWeaverMain() {
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
-        <ResizablePanel>
+        <ResizablePanel ref={containerRef}>
             <Workspace
             image={image}
             imageSize={imageSize}
@@ -271,6 +271,7 @@ export default function SpriteWeaverMain() {
             onSetTool={setActiveTool}
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
+            containerRef={containerRef}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />
