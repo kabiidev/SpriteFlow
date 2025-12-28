@@ -26,7 +26,6 @@ export default function SpriteWeaverMain() {
   
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
     textureFilter: 'bilinear',
-    borderWidth: 1,
     handleSize: 10,
     pivotSize: 6,
     showGrid: true,

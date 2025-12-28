@@ -279,7 +279,8 @@ export function Workspace({
     return 'default';
   }
 
-  const { textureFilter, borderWidth, handleSize, pivotSize, showGrid } = editorSettings;
+  const { textureFilter, handleSize, pivotSize, showGrid } = editorSettings;
+  const borderWidth = 1;
   const handleOffset = handleSize / 2;
 
   const gridPatternId = React.useId();
@@ -370,23 +371,23 @@ export function Workspace({
               <div
                 key={sprite.id}
                 className={cn("absolute select-none", 
-                  activeTool === 'select' && "cursor-move",
-                  selectedSpriteId === sprite.id ? 'border-accent' : 'border-primary/50 hover:border-primary'
+                  activeTool === 'select' && "cursor-move"
                 )}
                 style={{
                   left: sprite.rect.x,
                   top: sprite.rect.y,
                   width: sprite.rect.width,
                   height: sprite.rect.height,
-                  borderWidth: `1px`,
-                  boxSizing: 'content-box',
-                  transform: `scale(${1/zoom})`,
-                  transformOrigin: 'top left',
-                  width: `calc(${sprite.rect.width}px * ${zoom})`,
-                  height: `calc(${sprite.rect.height}px * ${zoom})`,
+                  boxSizing: 'border-box'
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
+                 <div 
+                  className={cn("w-full h-full",
+                    selectedSpriteId === sprite.id ? 'border-accent' : 'border-primary/50 hover:border-primary'
+                  )}
+                  style={{ borderWidth: `${borderWidth / zoom}px` }}
+                 >
                 {selectedSpriteId === sprite.id && (
                   <>
                     {/* Corners */}
@@ -403,6 +404,7 @@ export function Workspace({
                     <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize/zoom}px`, height: `${pivotSize/zoom}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2/zoom}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2/zoom}px)` }}/>
                   </>
                 )}
+                </div>
               </div>
             ))}
           </div>
