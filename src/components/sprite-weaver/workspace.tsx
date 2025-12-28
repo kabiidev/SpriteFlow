@@ -26,22 +26,39 @@ interface WorkspaceProps {
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
 
+/**
+ * The main interactive area where the spritesheet is displayed and manipulated.
+ */
 export function Workspace({ 
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel
 }: WorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  
+  // Workspace view state
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragInfo, setDragInfo] = useState<{ action: DragAction; spriteId?: string; startRect: Rect; startMouse: { x: number; y: number; }; newRect?: Rect } | null>(null);
+
+  // State for drag operations (moving, resizing, panning, creating)
+  const [dragInfo, setDragInfo] = useState<{ 
+    action: DragAction; 
+    spriteId?: string; 
+    startRect: Rect; 
+    startMouse: { x: number; y: number; }; 
+    newRect?: Rect 
+  } | null>(null);
 
   const { textureFilter, showGrid } = editorSettings;
 
+  // Propagate view state changes to the parent component
   useEffect(() => {
     onViewStateChange({ zoom, pan });
   }, [zoom, pan, onViewStateChange]);
 
+  /**
+   * Centers and fits the image within the workspace view.
+   */
   const centerAndFit = useCallback(() => {
     if (!imageSize.width || !containerRef.current) return;
     const { width: containerWidth, height: containerHeight } = containerRef.current.getBoundingClientRect();
@@ -55,12 +72,16 @@ export function Workspace({
     });
   }, [imageSize]);
 
+  // Center and fit the image whenever a new one is loaded
   useEffect(() => {
     if (image) {
       centerAndFit();
     }
   }, [image, centerAndFit]);
   
+  /**
+   * Calculates the mouse position on the scaled and panned canvas.
+   */
   const getMousePosOnCanvas = useCallback((e: React.MouseEvent | MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
@@ -70,17 +91,22 @@ export function Workspace({
   }, [pan, zoom]);
 
 
+  /**
+   * Handles the mouse down event to initiate a drag action.
+   */
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, action: DragAction, spriteId?: string) => {
     e.preventDefault();
     e.stopPropagation();
 
     const mousePos = getMousePosOnCanvas(e);
 
+    // Pan action
     if (action === 'pan') {
        setDragInfo({ action: 'pan', startMouse: { x: e.clientX, y: e.clientY }, startRect: {x:0, y:0, width:0, height:0}});
        return;
     }
 
+    // Create action (clicking on empty space)
     if (activeTool === 'select' && action === 'move' && !spriteId) {
         onSelectSprite(null);
         const clampedMousePos = {
@@ -91,6 +117,7 @@ export function Workspace({
         return;
     }
 
+    // Move or resize action on an existing sprite
     if (spriteId) {
       const sprite = sprites.find(s => s.id === spriteId);
       if (sprite) {
@@ -105,9 +132,15 @@ export function Workspace({
     }
   };
 
+  /**
+   * Handles the mouse move event to update the state during a drag action.
+   */
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!dragInfo || !imageSize.width) return;
     
+    const mousePos = getMousePosOnCanvas(e);
+
+    // Handle panning
     if (dragInfo.action === 'pan') {
        const dx = e.clientX - dragInfo.startMouse.x;
        const dy = e.clientY - dragInfo.startMouse.y;
@@ -116,17 +149,16 @@ export function Workspace({
        return;
     }
 
-    const mousePos = getMousePosOnCanvas(e);
+    // Utility to clamp values within a range
     const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
     
+    // Handle sprite creation
     if (dragInfo.action === 'create') {
         const { startMouse } = dragInfo;
-
         const clampedCurrentMouse = {
           x: clamp(mousePos.x, 0, imageSize.width),
           y: clamp(mousePos.y, 0, imageSize.height),
         };
-
         const newRect: Rect = {
             x: Math.min(startMouse.x, clampedCurrentMouse.x),
             y: Math.min(startMouse.y, clampedCurrentMouse.y),
@@ -146,6 +178,7 @@ export function Workspace({
     
     let newRect: Partial<Rect> = {};
 
+    // Calculate new rectangle based on drag action
     switch (action) {
       case 'move':
         newRect = { 
@@ -153,6 +186,7 @@ export function Workspace({
           y: clamp(startRect.y + dy, 0, imageSize.height - startRect.height)
         };
         break;
+      // All resize cases
       case 'resize-tl':
         newRect.x = startRect.x + dx;
         newRect.y = startRect.y + dy;
@@ -191,6 +225,7 @@ export function Workspace({
     
     const finalRect = {...startRect, ...newRect};
     
+    // Prevent negative width/height by swapping coordinates if needed
     if (finalRect.width < 1) {
         finalRect.x = finalRect.x + finalRect.width - 1;
         finalRect.width = 1;
@@ -200,11 +235,13 @@ export function Workspace({
         finalRect.height = 1;
     }
 
+    // Final clamping to ensure the rect is within the image bounds
     finalRect.x = clamp(finalRect.x, 0, imageSize.width - 1);
     finalRect.y = clamp(finalRect.y, 0, imageSize.height - 1);
     finalRect.width = clamp(finalRect.width, 1, imageSize.width - finalRect.x);
     finalRect.height = clamp(finalRect.height, 1, imageSize.height - finalRect.y);
     
+    // Update the sprite's rect in the main state
     onUpdateSpriteRect(spriteId, {
       x: Math.round(finalRect.x),
       y: Math.round(finalRect.y),
@@ -213,27 +250,38 @@ export function Workspace({
     });
   }, [dragInfo, onUpdateSpriteRect, imageSize, getMousePosOnCanvas]);
 
+  /**
+   * Handles the mouse up event to finalize a drag action.
+   */
   const handleMouseUp = useCallback(() => {
+    // If a new sprite was being created, add it to the state
     if (dragInfo?.action === 'create' && dragInfo.newRect) {
       if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
         onAddSprite(dragInfo.newRect);
       }
     }
+    // End the drag operation
     setDragInfo(null);
   }, [dragInfo, onAddSprite]);
 
+  /**
+   * Handles the mouse wheel event for zooming.
+   */
   const handleWheel = (e: React.WheelEvent) => {
     if (!containerRef.current) return;
     
     e.preventDefault();
   
+    // Calculate new zoom level
     const scaleAmount = e.deltaY * -0.001;
     const newZoom = Math.max(0.1, Math.min(20, zoom * (1 + scaleAmount)));
   
+    // Get mouse position relative to the container
     const rect = containerRef.current.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
   
+    // Calculate new pan to keep the point under the mouse stationary
     const newPanX = mouseX - ((mouseX - pan.x) / zoom) * newZoom;
     const newPanY = mouseY - ((mouseY - pan.y) / zoom) * newZoom;
   
@@ -241,6 +289,7 @@ export function Workspace({
     setPan({ x: newPanX, y: newPanY });
   };
 
+  // Effect to add and remove global mouse event listeners for drag operations
   useEffect(() => {
     const handleMouseMoveEvent = (e: MouseEvent) => handleMouseMove(e);
     const handleMouseUpEvent = () => handleMouseUp();
@@ -253,17 +302,22 @@ export function Workspace({
     };
   }, [handleMouseMove, handleMouseUp]);
 
+  // Effect to handle keyboard shortcuts for tool selection
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { 
+      // Don't interfere with text inputs
       if (document.activeElement?.tagName === 'INPUT') return;
+      // Hold spacebar to pan
       if (e.key === ' ' && !dragInfo) {
         e.preventDefault();
         onSetTool('pan');
       }
+      // 'H' for pan/hand tool, 'V' for select tool
       if (e.key.toLowerCase() === 'h') onSetTool('pan'); 
       if (e.key.toLowerCase() === 'v') onSetTool('select'); 
     }
     const handleKeyUp = (e: KeyboardEvent) => {
+      // Release spacebar to return to select tool
       if (e.key === ' ') {
         onSetTool('select');
       }
@@ -276,6 +330,9 @@ export function Workspace({
     }
   }, [onSetTool, dragInfo]);
   
+  /**
+   * Determines the cursor style based on the active tool and drag action.
+   */
   const getCursor = () => {
     if (activeTool === 'pan' || (dragInfo?.action === 'pan')) return 'grab';
     if (dragInfo?.action === 'pan') return 'grabbing';
@@ -283,13 +340,16 @@ export function Workspace({
     return 'default';
   }
   
+  // Constants for handle sizes
   const handleSize = 8;
   const pivotSize = 6;
   const handleOffset = handleSize / 2;
 
+  // Unique IDs for SVG filters and patterns
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
   
+  // Dynamic key to force re-render when settings change
   const dynamicKey = `${editorSettings.textureFilter}-${editorSettings.showGrid}-${activeChannel}`;
 
   return (
@@ -299,22 +359,29 @@ export function Workspace({
       style={{ cursor: getCursor() }}
       onWheel={handleWheel}
       onMouseDown={(e) => { 
+        // Middle mouse button or pan tool for panning
         if ((activeTool === 'pan' && e.button === 0) || e.button === 1) handleMouseDown(e, 'pan');
+        // Left mouse button for select tool
         if (activeTool === 'select' && e.button === 0) handleMouseDown(e, 'move');
        }}
     >
+      {/* Checkered background pattern */}
       <div className="absolute inset-0" style={{
           background: "linear-gradient(45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--muted)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--muted)) 75%)",
           backgroundSize: "20px 20px",
           backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px"
         }}>
       </div>
+
+      {/* Welcome message when no image is loaded */}
       {!image && (
         <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <h2 className="text-2xl font-semibold">Welcome to Sprite Weaver</h2>
             <p className="max-w-md text-muted-foreground">Import a sprite sheet to begin. Use your mouse wheel to zoom, and hold spacebar or middle-click then drag to pan the workspace.</p>
         </div>
       )}
+
+      {/* Main canvas area, transformed by pan and zoom */}
       <div
         className="absolute"
         style={{
@@ -325,8 +392,11 @@ export function Workspace({
       >
         {image && (
           <div key={dynamicKey} className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
+            
+            {/* SVG definitions for filters and patterns */}
             <svg width={0} height={0} className="absolute">
               <defs>
+                {/* Color matrix filter for viewing individual RGBA channels */}
                 <filter id={channelFilterId}>
                     <feColorMatrix type="matrix" values={
                       activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
@@ -335,6 +405,7 @@ export function Workspace({
                       "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
                     } />
                 </filter>
+                {/* SVG pattern for the pixel grid */}
                 {showGrid && zoom > 4 && (
                   <pattern id={gridPatternId} width={1} height={1} patternUnits="userSpaceOnUse">
                       <path d='M 1 0 L 0 0 0 1' fill='none' stroke='hsl(var(--border) / 0.5)' strokeWidth={1 / zoom} />
@@ -343,6 +414,7 @@ export function Workspace({
               </defs>
             </svg>
             
+            {/* Layer 1: The spritesheet image */}
             <img 
               src={image}
               width={imageSize.width}
@@ -355,12 +427,15 @@ export function Workspace({
               alt="Sprite Sheet"
             />
             
+            {/* Layer 2: The pixel grid (visible only when zoomed in) */}
             {showGrid && zoom > 4 && (
-              <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
-                  <rect width={imageSize.width} height={imageSize.height} fill={`url(#${gridPatternId})`} />
-              </svg>
+              <div className="absolute top-0 left-0 w-full h-full pointer-events-none" style={{
+                backgroundImage: `linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px)`,
+                backgroundSize: '1px 1px',
+              }} />
             )}
 
+            {/* Layer 3: The "marching ants" selection rectangle for creating a new sprite */}
             {dragInfo?.action === 'create' && dragInfo.newRect && (
               <svg 
                 className="absolute top-0 left-0 w-full h-full pointer-events-none"
@@ -380,6 +455,7 @@ export function Workspace({
               </svg>
             )}
 
+            {/* Layer 4: The defined sprites and their selection handles */}
             {sprites.map(sprite => (
               <div
                 key={sprite.id}
@@ -392,11 +468,13 @@ export function Workspace({
                   width: sprite.rect.width,
                   height: sprite.rect.height,
                   boxSizing: 'content-box',
+                  // Use outline for a non-intrusive selection border
                   outline: selectedSpriteId === sprite.id ? `1px solid hsl(var(--accent))` : 'none',
                   outlineOffset: '0px'
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
+                {/* Resize handles and pivot point for the selected sprite */}
                 {selectedSpriteId === sprite.id && (
                   <>
                     {/* Corners */}
@@ -408,7 +486,7 @@ export function Workspace({
                     <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `calc(50% - ${handleOffset / zoom}px)`, top: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
                     <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `calc(50% - ${handleOffset / zoom}px)`, bottom: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
                     <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${handleOffset / zoom}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
-                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${(handleOffset / zoom)}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
+                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${handleOffset / zoom}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
                     {/* Pivot */}
                     <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize/zoom}px`, height: `${pivotSize/zoom}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2/zoom}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2/zoom}px)` }}/>
                   </>
@@ -418,8 +496,11 @@ export function Workspace({
           </div>
         )}
       </div>
+
+      {/* Workspace UI Overlays (Toolbar, Zoom controls) */}
       <TooltipProvider>
         <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
+            {/* Tool Selector */}
             <ToggleGroup type="single" value={activeTool} onValueChange={(value: Tool) => value && onSetTool(value)} className="bg-card rounded-lg border p-1">
                 <Tooltip>
                     <TooltipTrigger asChild>
@@ -438,6 +519,7 @@ export function Workspace({
                     <TooltipContent><p>Pan Tool (H or Space)</p></TooltipContent>
                 </Tooltip>
             </ToggleGroup>
+            {/* Channel Selector */}
             <ToggleGroup type="single" value={activeChannel} onValueChange={(value: Channel) => value && onSetChannel(value)} className="bg-card rounded-lg border p-1 text-xs font-semibold">
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="rgba">RGBA</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Show all channels</p></TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="r" className="text-red-500 hover:text-red-500">R</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Red channel</p></TooltipContent></Tooltip>
@@ -446,6 +528,7 @@ export function Workspace({
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="a">A</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Alpha channel</p></TooltipContent></Tooltip>
             </ToggleGroup>
         </div>
+        {/* Zoom Controls */}
         <div className="absolute bottom-2 right-2 flex flex-col items-center gap-1">
           <Button variant="outline" size="icon" onClick={centerAndFit} className="h-8 w-8 bg-card"><ZoomIn className="h-4 w-4" /></Button>
           <div className="w-20">

@@ -15,47 +15,71 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 
+/**
+ * The main component for the Sprite Weaver application.
+ * Manages the overall state and logic, connecting all the panels and the workspace.
+ */
 export default function SpriteWeaverMain() {
   const { toast } = useToast();
+
+  // State for the main spritesheet image
   const [image, setImage] = useState<string | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [imageInfo, setImageInfo] = useState<{ name: string; size: number; width: number; height: number; } | null>(null);
 
+  // Refs for DOM elements
   const imageRef = useRef<HTMLImageElement | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   
+  // State for sprite data and selection
   const [sprites, setSprites] = useState<Sprite[]>([]);
   const [selectedSpriteId, setSelectedSpriteId] = useState<string | null>(null);
   const [selectedForExport, setSelectedForExport] = useState<Set<string>>(new Set());
+  
+  // State for the workspace view (zoom, pan)
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
+  // State for UI elements like accordions
   const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
   
+  // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
     textureFilter: 'bilinear',
     showGrid: false,
   });
 
+  // State for the currently active tool in the workspace
   const [activeTool, setActiveTool] = useState<Tool>('select');
   const [activeChannel, setActiveChannel] = useState<Channel>('rgba');
 
+  /**
+   * Updates editor settings.
+   */
   const handleSettingsChange = useCallback((settings: Partial<EditorSettings>) => {
     setEditorSettings(s => ({ ...s, ...settings }));
   }, []);
 
+  /**
+   * Updates a specific field of a sprite.
+   */
   const updateSprite = useCallback((id: string, updates: Partial<Sprite>) => {
     setSprites(s => s.map(sprite => sprite.id === id ? { ...sprite, ...updates } : sprite));
   }, []);
 
+  /**
+   * Updates the rectangle (position/size) of a sprite with clamping logic.
+   */
   const updateSpriteRect = useCallback((id: string, rectUpdates: Partial<Rect>) => {
     setSprites(s => s.map(sprite => {
       if (sprite.id !== id) return sprite;
       
       const newRect = { ...sprite.rect, ...rectUpdates };
 
+      // Ensure minimum dimensions
       if (newRect.width < 1) newRect.width = 1;
       if (newRect.height < 1) newRect.height = 1;
 
+      // Clamp position within image boundaries
       if (imageSize.width > 0) {
         if (newRect.x < 0) newRect.x = 0;
         if (newRect.y < 0) newRect.y = 0;
@@ -71,6 +95,9 @@ export default function SpriteWeaverMain() {
     }));
   }, [imageSize]);
 
+  /**
+   * Handles the import of a new spritesheet image.
+   */
   const handleImageImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -79,13 +106,18 @@ export default function SpriteWeaverMain() {
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
+          // Set image state
           setImageSize({ width: img.width, height: img.height });
           setImageInfo(info => info ? {...info, width: img.width, height: img.height} : null);
           setImage(e.target?.result as string);
           imageRef.current = img;
+
+          // Reset sprite state
           setSprites([]);
           setSelectedSpriteId(null);
           setSelectedForExport(new Set());
+
+          // Reset UI state
           if (!accordionValue.includes('slicing')) {
             setAccordionValue(v => [...v, 'slicing']);
           }
@@ -100,8 +132,10 @@ export default function SpriteWeaverMain() {
     }
   };
   
-  const workspaceContainerRef = useRef<HTMLDivElement>(null);
-
+  /**
+   * Adds a new sprite definition. Can be called with a predefined rect.
+   * If no rect is provided, it creates a default one in the center of the current view.
+   */
   const handleAddSprite = (rect?: Rect) => {
     const newId = `sprite_${Date.now()}`;
     
@@ -110,11 +144,12 @@ export default function SpriteWeaverMain() {
     if (rect) {
       newSpriteRect = rect;
     } else {
+      // Create a new sprite in the center of the visible workspace area
       const newSpriteWidth = 64;
       const newSpriteHeight = 64;
       
-      const viewportCenterX = (workspaceContainerRef.current && viewState.pan.x) ? (-viewState.pan.x + workspaceContainerRef.current.clientWidth / 2) / viewState.zoom : imageSize.width / 2;
-      const viewportCenterY = (workspaceContainerRef.current && viewState.pan.y) ? (-viewState.pan.y + workspaceContainerRef.current.clientHeight / 2) / viewState.zoom : imageSize.height / 2;
+      const viewportCenterX = viewState.pan.x ? (-viewState.pan.x + (document.body.clientWidth * 0.6) / 2) / viewState.zoom : imageSize.width / 2;
+      const viewportCenterY = viewState.pan.y ? (-viewState.pan.y + (document.body.clientHeight * 0.6) / 2) / viewState.zoom : imageSize.height / 2;
       
       newSpriteRect = { 
         x: Math.round(Math.max(0, Math.min(viewportCenterX - newSpriteWidth / 2, imageSize.width - newSpriteWidth))), 
@@ -143,6 +178,9 @@ export default function SpriteWeaverMain() {
     return newId;
   };
   
+  /**
+   * Deletes a sprite by its ID.
+   */
   const handleDeleteSprite = (id: string) => {
     setSprites(s => s.filter(sprite => sprite.id !== id));
     setSelectedForExport(prev => {
@@ -155,6 +193,9 @@ export default function SpriteWeaverMain() {
     }
   };
 
+  /**
+   * Duplicates an existing sprite.
+   */
   const handleDuplicateSprite = (id: string) => {
     const original = sprites.find(s => s.id === id);
     if (!original) return;
@@ -172,6 +213,9 @@ export default function SpriteWeaverMain() {
     }
   };
 
+  /**
+   * Automatically slices the spritesheet into a grid of sprites.
+   */
   const handleGridSlice = (config: { rows: number; cols: number; offsetX: number; offsetY: number }) => {
     if (!imageSize.width) return;
     const { rows, cols, offsetX, offsetY } = config;
@@ -210,6 +254,9 @@ export default function SpriteWeaverMain() {
     toast({ title: "Grid Slice Complete", description: `${newSprites.length} sprites created.` });
   };
   
+  /**
+   * Sets the pivot point of a sprite based on a preset.
+   */
   const handleSetPivot = (id: string, preset: PivotPreset) => {
     const sprite = sprites.find(s => s.id === id);
     if (!sprite) return;
@@ -217,6 +264,9 @@ export default function SpriteWeaverMain() {
     updateSprite(id, { pivot: newPivot });
   };
   
+  /**
+   * Exports the selected sprites as individual PNGs or a ZIP file.
+   */
   const handleExport = () => {
     if (!imageRef.current) {
       toast({
@@ -242,6 +292,7 @@ export default function SpriteWeaverMain() {
     toast({ title: 'Exporting Sprites', description: 'Your sprites are being downloaded.' });
   };
 
+  // Find the currently selected sprite object from the array
   const selectedSprite = sprites.find(s => s.id === selectedSpriteId);
 
   return (
@@ -272,7 +323,7 @@ export default function SpriteWeaverMain() {
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
-        <ResizablePanel ref={workspaceContainerRef}>
+        <ResizablePanel>
             <Workspace
             image={image}
             imageSize={imageSize}
