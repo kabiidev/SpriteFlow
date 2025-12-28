@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { LayoutGrid, Plus, Copy, Trash2 } from 'lucide-react';
 import type { Sprite } from './types';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '../ui/checkbox';
 
 interface ControlsPanelProps {
   sprites: Sprite[];
@@ -27,6 +28,8 @@ interface ControlsPanelProps {
   onDeleteSprite: (id: string) => void;
   onDuplicateSprite: (id: string) => void;
   imageLoaded: boolean;
+  selectedForExport: Set<string>;
+  onSetSelectedForExport: (value: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
 }
 
 export function ControlsPanel({
@@ -38,6 +41,8 @@ export function ControlsPanel({
   onDeleteSprite,
   onDuplicateSprite,
   imageLoaded,
+  selectedForExport,
+  onSetSelectedForExport
 }: ControlsPanelProps) {
   const [gridConfig, setGridConfig] = React.useState({ rows: 1, cols: 1, offsetX: 0, offsetY: 0 });
 
@@ -45,9 +50,32 @@ export function ControlsPanel({
     e.preventDefault();
     onGridSlice(gridConfig);
   };
+  
+  const handleToggleAllForExport = (checked: boolean) => {
+    if (checked) {
+      onSetSelectedForExport(new Set(sprites.map(s => s.id)));
+    } else {
+      onSetSelectedForExport(new Set());
+    }
+  };
+
+  const handleToggleSpriteForExport = (id: string, checked: boolean) => {
+    onSetSelectedForExport(prev => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  };
+
+  const allSelected = sprites.length > 0 && selectedForExport.size === sprites.length;
+  const someSelected = selectedForExport.size > 0 && selectedForExport.size < sprites.length;
 
   return (
-    <Card className="flex-1 rounded-none border-t-0 border-l-0 border-b-0">
+    <Card className="flex-1 rounded-none border-t-0 border-l-0 border-b-0 border-r">
       <Accordion type="multiple" defaultValue={['sprites', 'slicing']} className="w-full">
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">
@@ -89,7 +117,16 @@ export function ControlsPanel({
           </AccordionTrigger>
           <AccordionContent className="px-0">
             <div className="flex items-center justify-between px-6 pb-2">
-              <p className="text-sm text-muted-foreground">{sprites.length} sprites</p>
+              <div className='flex items-center gap-2'>
+                 <Checkbox 
+                    id="select-all"
+                    checked={allSelected || someSelected} 
+                    onCheckedChange={handleToggleAllForExport}
+                    aria-label="Select all sprites for export"
+                    data-state={someSelected ? 'indeterminate' : (allSelected ? 'checked' : 'unchecked')}
+                  />
+                <Label htmlFor='select-all' className="text-sm text-muted-foreground">{selectedForExport.size} / {sprites.length} selected</Label>
+              </div>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -117,11 +154,18 @@ export function ControlsPanel({
                         onClick={() => onSelectSprite(sprite.id)}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelectSprite(sprite.id)}}
                         className={cn(
-                          "flex w-full items-center justify-between rounded-md p-2 text-left text-sm transition-colors hover:bg-muted cursor-pointer",
+                          "flex w-full items-center gap-2 rounded-md p-2 text-left text-sm transition-colors hover:bg-muted cursor-pointer",
                           selectedSpriteId === sprite.id && "bg-muted"
                         )}
                       >
-                        <span className="truncate">{sprite.name}</span>
+                        <Checkbox 
+                          id={`export-${sprite.id}`}
+                          checked={selectedForExport.has(sprite.id)} 
+                          onCheckedChange={(checked) => handleToggleSpriteForExport(sprite.id, !!checked)}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Select ${sprite.name} for export`}
+                        />
+                        <span className="flex-1 truncate">{sprite.name}</span>
                         <div className="flex items-center gap-1">
                           <TooltipProvider>
                             <Tooltip>

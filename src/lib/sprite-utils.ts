@@ -1,6 +1,7 @@
 "use client";
 
 import { type Sprite, type Rect, type PivotPreset } from '@/components/sprite-weaver/types';
+import JSZip from 'jszip';
 
 export function getPivotCoords(preset: PivotPreset, rect: Rect): { x: number; y: number } {
   const { width, height } = rect;
@@ -18,36 +19,60 @@ export function getPivotCoords(preset: PivotPreset, rect: Rect): { x: number; y:
   }
 }
 
+async function getSpriteBlob(image: HTMLImageElement, sprite: Sprite): Promise<Blob | null> {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  canvas.width = sprite.rect.width;
+  canvas.height = sprite.rect.height;
+
+  ctx.drawImage(
+    image,
+    sprite.rect.x,
+    sprite.rect.y,
+    sprite.rect.width,
+    sprite.rect.height,
+    0,
+    0,
+    sprite.rect.width,
+    sprite.rect.height
+  );
+
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 export async function exportSprites(
   image: HTMLImageElement,
   sprites: Sprite[]
 ): Promise<void> {
-  for (const sprite of sprites) {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) continue;
 
-    canvas.width = sprite.rect.width;
-    canvas.height = sprite.rect.height;
-
-    ctx.drawImage(
-      image,
-      sprite.rect.x,
-      sprite.rect.y,
-      sprite.rect.width,
-      sprite.rect.height,
-      0,
-      0,
-      sprite.rect.width,
-      sprite.rect.height
-    );
-
-    const dataUrl = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `${sprite.name}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  if (sprites.length === 1) {
+    const sprite = sprites[0];
+    const blob = await getSpriteBlob(image, sprite);
+    if (blob) {
+      downloadBlob(blob, `${sprite.name}.png`);
+    }
+  } else if (sprites.length > 1) {
+    const zip = new JSZip();
+    for (const sprite of sprites) {
+      const blob = await getSpriteBlob(image, sprite);
+      if (blob) {
+        zip.file(`${sprite.name}.png`, blob);
+      }
+    }
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    downloadBlob(zipBlob, 'sprites.zip');
   }
 }

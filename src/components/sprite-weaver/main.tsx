@@ -7,24 +7,18 @@ import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
 import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
 import { useToast } from '@/hooks/use-toast';
-import { exportSprites, getPivotCoords } from '@/lib/sprite-utils';
-import { ImagePropertiesPanel } from './image-properties';
-
-export type ImageInfo = {
-  name: string;
-  size: number;
-} | null;
+import { exportSprites } from '@/lib/sprite-utils';
 
 export default function SpriteWeaverMain() {
   const { toast } = useToast();
   const [image, setImage] = useState<string | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-  const [imageInfo, setImageInfo] = useState<ImageInfo>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   
   const [sprites, setSprites] = useState<Sprite[]>([]);
   const [selectedSpriteId, setSelectedSpriteId] = useState<string | null>(null);
+  const [selectedForExport, setSelectedForExport] = useState<Set<string>>(new Set());
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
   
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
@@ -57,7 +51,6 @@ export default function SpriteWeaverMain() {
   const handleImageImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setImageInfo({ name: file.name, size: file.size });
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
@@ -67,9 +60,10 @@ export default function SpriteWeaverMain() {
           imageRef.current = img;
           setSprites([]);
           setSelectedSpriteId(null);
+          setSelectedForExport(new Set());
           toast({
             title: "Sprite sheet loaded",
-            description: `${img.width}x${img.height}px`,
+            description: `${file.name} (${img.width}x${img.height}px)`,
           });
         };
         img.src = e.target?.result as string;
@@ -116,6 +110,11 @@ export default function SpriteWeaverMain() {
   
   const handleDeleteSprite = (id: string) => {
     setSprites(s => s.filter(sprite => sprite.id !== id));
+    setSelectedForExport(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
     if (selectedSpriteId === id) {
       setSelectedSpriteId(null);
     }
@@ -165,6 +164,7 @@ export default function SpriteWeaverMain() {
       }
     }
     setSprites(newSprites);
+    setSelectedForExport(new Set(newSprites.map(s => s.id)));
     setSelectedSpriteId(newSprites.length > 0 ? newSprites[0].id : null);
     toast({ title: "Grid Slice Complete", description: `${newSprites.length} sprites created.` });
   };
@@ -177,15 +177,27 @@ export default function SpriteWeaverMain() {
   };
   
   const handleExport = () => {
-    if (!imageRef.current || sprites.length === 0) {
+    if (!imageRef.current) {
       toast({
         variant: 'destructive',
         title: 'Export Failed',
-        description: 'Please import an image and define sprites first.',
+        description: 'Please import an image first.',
       });
       return;
     }
-    exportSprites(imageRef.current, sprites);
+    
+    const spritesToExport = sprites.filter(s => selectedForExport.has(s.id));
+
+    if (spritesToExport.length === 0) {
+       toast({
+        variant: 'destructive',
+        title: 'Export Failed',
+        description: 'Please select at least one sprite to export.',
+      });
+      return;
+    }
+
+    exportSprites(imageRef.current, spritesToExport);
     toast({ title: 'Exporting Sprites', description: 'Your sprites are being downloaded.' });
   };
 
@@ -201,22 +213,18 @@ export default function SpriteWeaverMain() {
         onSettingsChange={handleSettingsChange}
       />
       <div className="flex flex-1 overflow-hidden">
-        <div className="flex flex-col w-80 border-r">
-          <ControlsPanel
-            sprites={sprites}
-            onGridSlice={handleGridSlice}
-            onAddSprite={() => handleAddSprite()}
-            onDeleteSprite={handleDeleteSprite}
-            onDuplicateSprite={handleDuplicateSprite}
-            imageLoaded={!!image}
-            selectedSpriteId={selectedSpriteId}
-            onSelectSprite={setSelectedSpriteId}
-          />
-          <ImagePropertiesPanel 
-            imageInfo={imageInfo}
-            imageSize={imageSize}
-          />
-        </div>
+        <ControlsPanel
+          sprites={sprites}
+          onGridSlice={handleGridSlice}
+          onAddSprite={() => handleAddSprite()}
+          onDeleteSprite={handleDeleteSprite}
+          onDuplicateSprite={handleDuplicateSprite}
+          imageLoaded={!!image}
+          selectedSpriteId={selectedSpriteId}
+          onSelectSprite={setSelectedSpriteId}
+          selectedForExport={selectedForExport}
+          onSetSelectedForExport={setSelectedForExport}
+        />
         <Workspace
           image={image}
           imageSize={imageSize}
