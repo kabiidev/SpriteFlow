@@ -104,14 +104,25 @@ export function Workspace({
     }
 
     const mousePos = getMousePosOnCanvas(e);
+    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
     
     if (dragInfo.action === 'create') {
         const { startMouse } = dragInfo;
+
+        const clampedStartMouse = {
+          x: clamp(startMouse.x, 0, imageSize.width),
+          y: clamp(startMouse.y, 0, imageSize.height),
+        };
+        const clampedCurrentMouse = {
+          x: clamp(mousePos.x, 0, imageSize.width),
+          y: clamp(mousePos.y, 0, imageSize.height),
+        };
+
         const newRect: Rect = {
-            x: Math.min(startMouse.x, mousePos.x),
-            y: Math.min(startMouse.y, mousePos.y),
-            width: Math.abs(mousePos.x - startMouse.x),
-            height: Math.abs(mousePos.y - startMouse.y),
+            x: Math.min(clampedStartMouse.x, clampedCurrentMouse.x),
+            y: Math.min(clampedStartMouse.y, clampedCurrentMouse.y),
+            width: Math.abs(clampedCurrentMouse.x - clampedStartMouse.x),
+            height: Math.abs(clampedCurrentMouse.y - clampedStartMouse.y),
         }
         setDragInfo(d => d ? {...d, newRect } : null);
         return;
@@ -124,8 +135,6 @@ export function Workspace({
     if (!spriteId) return;
 
     let newRect: Partial<Rect> = {};
-    
-    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
     switch (action) {
       case 'move':
@@ -188,11 +197,12 @@ export function Workspace({
   const handleMouseUp = useCallback(() => {
     if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
       if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
-        onAddSprite(dragInfo.newRect);
+        const newId = onAddSprite(dragInfo.newRect);
+        onSelectSprite(newId);
       }
     }
     setDragInfo(null);
-  }, [dragInfo, onAddSprite]);
+  }, [dragInfo, onAddSprite, onSelectSprite]);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -384,5 +394,3 @@ export function Workspace({
     </div>
   );
 }
-
-    
