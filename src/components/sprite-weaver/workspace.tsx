@@ -292,6 +292,8 @@ export function Workspace({
     filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none',
   };
 
+  const dynamicKey = `${editorSettings.textureFilter}-${editorSettings.showGrid}`;
+
   return (
     <div
       ref={containerRef}
@@ -316,6 +318,7 @@ export function Workspace({
         </div>
       )}
       <div
+        key={dynamicKey}
         className="absolute"
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
