@@ -70,7 +70,7 @@ export default function SpriteWeaverMain() {
    * This is memoized to avoid recalculation on every render.
    */
   const gridPreview = useMemo((): Rect[] => {
-    if (!imageSize.width || !imageSize.height) return [];
+    if (!imageSize.width || !imageSize.height || sliceConfig.type === 'normal') return [];
 
     const { type, rows, cols, cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
     const previewRects: Rect[] = [];

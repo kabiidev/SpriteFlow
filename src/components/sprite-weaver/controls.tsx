@@ -170,7 +170,7 @@ export function ControlsPanel({
                  <Checkbox 
                     id="select-all"
                     checked={allSelected || someSelected} 
-                    onCheckedChange={handleToggleAllForExport}
+                    onCheckedChange={(checked) => handleToggleAllForExport(!!checked)}
                     aria-label="Select all sprites for export"
                     data-state={someSelected ? 'indeterminate' : (allSelected ? 'checked' : 'unchecked')}
                   />
