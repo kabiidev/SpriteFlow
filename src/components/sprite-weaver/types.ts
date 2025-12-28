@@ -23,3 +23,5 @@ export type EditorSettings = {
 };
 
 export type Tool = 'select' | 'pan';
+
+export type Channel = 'rgba' | 'r' | 'g' | 'b' | 'a';

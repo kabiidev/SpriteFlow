@@ -5,14 +5,21 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings, Tool } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, getPivotCoords } from '@/lib/sprite-utils';
+import { ImagePropertiesPanel } from './image-properties';
+
+export type ImageInfo = {
+  name: string;
+  size: number;
+} | null;
 
 export default function SpriteWeaverMain() {
   const { toast } = useToast();
   const [image, setImage] = useState<string | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const [imageInfo, setImageInfo] = useState<ImageInfo>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   
@@ -29,6 +36,7 @@ export default function SpriteWeaverMain() {
   });
 
   const [activeTool, setActiveTool] = useState<Tool>('select');
+  const [activeChannel, setActiveChannel] = useState<Channel>('rgba');
 
   const handleSettingsChange = useCallback((settings: Partial<EditorSettings>) => {
     setEditorSettings(s => ({ ...s, ...settings }));
@@ -49,6 +57,7 @@ export default function SpriteWeaverMain() {
   const handleImageImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setImageInfo({ name: file.name, size: file.size });
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
@@ -192,16 +201,22 @@ export default function SpriteWeaverMain() {
         onSettingsChange={handleSettingsChange}
       />
       <div className="flex flex-1 overflow-hidden">
-        <ControlsPanel
-          sprites={sprites}
-          onGridSlice={handleGridSlice}
-          onAddSprite={() => handleAddSprite()}
-          onDeleteSprite={handleDeleteSprite}
-          onDuplicateSprite={handleDuplicateSprite}
-          imageLoaded={!!image}
-          selectedSpriteId={selectedSpriteId}
-          onSelectSprite={setSelectedSpriteId}
-        />
+        <div className="flex flex-col w-80 border-r">
+          <ControlsPanel
+            sprites={sprites}
+            onGridSlice={handleGridSlice}
+            onAddSprite={() => handleAddSprite()}
+            onDeleteSprite={handleDeleteSprite}
+            onDuplicateSprite={handleDuplicateSprite}
+            imageLoaded={!!image}
+            selectedSpriteId={selectedSpriteId}
+            onSelectSprite={setSelectedSpriteId}
+          />
+          <ImagePropertiesPanel 
+            imageInfo={imageInfo}
+            imageSize={imageSize}
+          />
+        </div>
         <Workspace
           image={image}
           imageSize={imageSize}
@@ -214,6 +229,8 @@ export default function SpriteWeaverMain() {
           onViewStateChange={setViewState}
           activeTool={activeTool}
           onSetTool={setActiveTool}
+          activeChannel={activeChannel}
+          onSetChannel={setActiveChannel}
         />
         <PropertiesPanel
           selectedSprite={selectedSprite}
@@ -226,5 +243,3 @@ export default function SpriteWeaverMain() {
     </div>
   );
 }
-
-    

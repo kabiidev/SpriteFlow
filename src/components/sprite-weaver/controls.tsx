@@ -47,7 +47,7 @@ export function ControlsPanel({
   };
 
   return (
-    <Card className="h-full w-80 rounded-none border-t-0 border-l-0">
+    <Card className="flex-1 rounded-none border-t-0 border-l-0 border-b-0">
       <Accordion type="multiple" defaultValue={['sprites', 'slicing']} className="w-full">
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">
@@ -104,7 +104,7 @@ export function ControlsPanel({
               </TooltipProvider>
             </div>
             <Separator />
-            <ScrollArea className="h-[calc(100vh-450px)]">
+            <ScrollArea className="h-[calc(100vh-600px)]">
               {sprites.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">No sprites defined.</p>
               ) : (

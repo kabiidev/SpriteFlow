@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { Sprite, Rect, EditorSettings, Tool } from './types';
+import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Move, MousePointer } from 'lucide-react';
@@ -20,6 +20,8 @@ interface WorkspaceProps {
   onViewStateChange: (state: { zoom: number; pan: { x: number; y: number } }) => void;
   activeTool: Tool;
   onSetTool: (tool: Tool) => void;
+  activeChannel: Channel;
+  onSetChannel: (channel: Channel) => void;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
@@ -27,7 +29,7 @@ type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' |
 export function Workspace({ 
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
-  onViewStateChange, activeTool, onSetTool
+  onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel
 }: WorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -262,6 +264,7 @@ export function Workspace({
   const handleOffset = handleSize / 2;
 
   const gridPatternId = React.useId();
+  const channelFilterId = React.useId();
 
   return (
     <div
@@ -295,18 +298,37 @@ export function Workspace({
       >
         {image && (
           <div className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
-            <img src={image} alt="Sprite Sheet" className={cn("absolute top-0 left-0 pointer-events-none", textureFilter === 'point' ? 'image-pixelated' : '')} />
+            <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
+              <defs>
+                  {showGrid && zoom > 4 && (
+                    <pattern id={gridPatternId} x="0" y="0" width="1" height="1" patternUnits="userSpaceOnUse">
+                        <path d="M 1 0 L 0 0 0 1" fill="none" stroke="hsl(var(--border) / 0.5)" strokeWidth={0.5 / zoom} />
+                    </pattern>
+                  )}
+                  {activeChannel !== 'rgba' && (
+                    <filter id={channelFilterId}>
+                      <feColorMatrix type="matrix" values={
+                        activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
+                        activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
+                        activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
+                        "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" // alpha
+                      } />
+                    </filter>
+                  )}
+              </defs>
+
+              <image 
+                href={image}
+                width={imageSize.width}
+                height={imageSize.height}
+                className={cn("pointer-events-none", textureFilter === 'point' ? 'image-pixelated' : '')}
+                style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}
+              />
             
-            {showGrid && zoom > 4 && (
-              <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
-                  <defs>
-                      <pattern id={gridPatternId} x="0" y="0" width="1" height="1" patternUnits="userSpaceOnUse">
-                          <path d="M 1 0 L 0 0 0 1" fill="none" stroke="hsl(var(--border) / 0.5)" strokeWidth={0.5 / zoom} />
-                      </pattern>
-                  </defs>
+              {showGrid && zoom > 4 && (
                   <rect width="100%" height="100%" fill={`url(#${gridPatternId})`} />
-              </svg>
-            )}
+              )}
+            </svg>
 
             {dragInfo?.action === 'create' && dragInfo.newRect && (
               <div
@@ -361,7 +383,7 @@ export function Workspace({
         )}
       </div>
       <TooltipProvider>
-        <div className="absolute top-2 left-1/2 -translate-x-1/2">
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
             <ToggleGroup type="single" value={activeTool} onValueChange={(value: Tool) => value && onSetTool(value)} className="bg-card rounded-lg border p-1">
                 <Tooltip>
                     <TooltipTrigger asChild>
@@ -379,6 +401,13 @@ export function Workspace({
                     </TooltipTrigger>
                     <TooltipContent><p>Pan Tool (H or Space)</p></TooltipContent>
                 </Tooltip>
+            </ToggleGroup>
+            <ToggleGroup type="single" value={activeChannel} onValueChange={(value: Channel) => value && onSetChannel(value)} className="bg-card rounded-lg border p-1 text-xs font-semibold">
+                <ToggleGroupItem value="rgba">RGBA</ToggleGroupItem>
+                <ToggleGroupItem value="r" className="text-red-500">R</ToggleGroupItem>
+                <ToggleGroupItem value="g" className="text-green-500">G</ToggleGroupItem>
+                <ToggleGroupItem value="b" className="text-blue-500">B</ToggleGroupItem>
+                <ToggleGroupItem value="a">A</ToggleGroupItem>
             </ToggleGroup>
         </div>
       </TooltipProvider>
