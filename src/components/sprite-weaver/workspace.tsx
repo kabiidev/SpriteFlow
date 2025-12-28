@@ -263,13 +263,13 @@ export function Workspace({
           <img src={image} alt="Sprite Sheet" className={cn("pointer-events-none", textureFilter === 'point' ? 'image-pixelated' : '')} />
           
           {showGrid && zoom > 4 && (
-            <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
+             <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
                 <defs>
-                    <pattern ref={gridPatternRef} id="pixel-grid" width="1" height="1" patternUnits="userSpaceOnUse">
-                        <path d="M 1 0 L 0 0 0 1" fill="none" stroke="hsl(var(--border))" strokeWidth={0.1} />
+                    <pattern ref={gridPatternRef} id="pixel-grid" x={pan.x % zoom} y={pan.y % zoom} width={zoom} height={zoom} patternUnits="userSpaceOnUse">
+                        <path d={`M ${zoom} 0 L 0 0 0 ${zoom}`} fill="none" stroke="hsl(var(--border))" strokeWidth={0.5} />
                     </pattern>
                 </defs>
-                <rect width={imageSize.width} height={imageSize.height} fill="url(#pixel-grid)" />
+                <rect width="100%" height="100%" fill="url(#pixel-grid)" />
             </svg>
           )}
 
