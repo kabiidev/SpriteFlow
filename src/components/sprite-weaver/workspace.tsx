@@ -199,24 +199,17 @@ export function Workspace({
     finalRect.height = clamp(finalRect.height, 1, imageSize.height - finalRect.y);
     
     onUpdateSpriteRect(spriteId, {
-      x: Math.round(finalRect.x || 0),
-      y: Math.round(finalRect.y || 0),
-      width: Math.round(finalRect.width || 0),
-      height: Math.round(finalRect.height || 0),
+      x: Math.round(finalRect.x),
+      y: Math.round(finalRect.y),
+      width: Math.round(finalRect.width),
+      height: Math.round(finalRect.height),
     });
   }, [dragInfo, onUpdateSpriteRect, imageSize]);
 
   const handleMouseUp = useCallback(() => {
-    if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
+    if (dragInfo?.action === 'create' && dragInfo.newRect) {
       if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
-        const newId = onAddSprite(dragInfo.newRect);
-        setDragInfo(prev => prev ? {
-          ...prev,
-          action: 'resize-br', // Switch to resize after creation
-          spriteId: newId,
-          startRect: dragInfo.newRect!,
-        } : null);
-        return; // Keep dragging to resize
+        onAddSprite(dragInfo.newRect);
       }
     }
     setDragInfo(null);
@@ -352,7 +345,7 @@ export function Workspace({
                 style={{ filter: activeChannel !== 'rgba' ? `url(#${channelFilterId})` : 'none' }}
               />
             
-              {showGrid && zoom > 4 && image && (
+              {showGrid && zoom > 4 && (
                   <rect width="100%" height="100%" fill={`url(#${gridPatternId})`} />
               )}
             </svg>

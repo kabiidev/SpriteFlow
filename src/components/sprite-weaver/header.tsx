@@ -93,7 +93,7 @@ export function SpriteWeaverHeader({
                <div className="grid gap-4">
                 <Label>Resize Handle Size</Label>
                 <Slider 
-                  min={8} 
+                  min={4} 
                   max={16} 
                   step={1} 
                   value={[editorSettings.handleSize]} 

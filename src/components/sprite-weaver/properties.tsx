@@ -53,18 +53,16 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     const newRect = { ...selectedSprite.rect };
     newRect[field] = numValue;
 
-    // Clamp values to stay within image bounds
     if (field === 'x') {
-      newRect.x = Math.max(0, Math.min(newRect.x, imageSize.width - newRect.width));
+      newRect[field] = Math.max(0, Math.min(numValue, imageSize.width - newRect.width));
     } else if (field === 'y') {
-      newRect.y = Math.max(0, Math.min(newRect.y, imageSize.height - newRect.height));
+      newRect[field] = Math.max(0, Math.min(numValue, imageSize.height - newRect.height));
     } else if (field === 'width') {
-      newRect.width = Math.max(1, Math.min(newRect.width, imageSize.width - newRect.x));
+      newRect[field] = Math.max(1, Math.min(numValue, imageSize.width - newRect.x));
     } else if (field === 'height') {
-      newRect.height = Math.max(1, Math.min(newRect.height, imageSize.height - newRect.y));
+      newRect[field] = Math.max(1, Math.min(numValue, imageSize.height - newRect.y));
     }
-    
-    // Pass only the changed field for a controlled update
+
     onUpdateSpriteRect(selectedSprite.id, { [field]: newRect[field] });
   };
   
