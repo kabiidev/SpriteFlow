@@ -54,7 +54,7 @@ export default function SpriteWeaverMain() {
 
   // State for the slicing configuration
   const [sliceConfig, setSliceConfig] = useState<SliceConfig>({
-    type: 'count',
+    type: 'normal',
     rows: 1,
     cols: 1,
     cellWidth: 64,
@@ -391,6 +391,7 @@ export default function SpriteWeaverMain() {
             onSetChannel={setActiveChannel}
             gridPreview={gridPreview}
             accordionValue={accordionValue}
+            sliceConfig={sliceConfig}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
+import type { Sprite, Rect, EditorSettings, Tool, Channel, SliceConfig } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, Move, MousePointer } from 'lucide-react';
@@ -24,6 +24,7 @@ interface WorkspaceProps {
   onSetChannel: (channel: Channel) => void;
   gridPreview: Rect[];
   accordionValue: string[];
+  sliceConfig: SliceConfig;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
@@ -37,7 +38,7 @@ export function Workspace({
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
-  gridPreview, accordionValue
+  gridPreview, accordionValue, sliceConfig
 }: WorkspaceProps) {
   // Ref to the main container div, used to calculate dimensions for centering/panning.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -457,7 +458,7 @@ export function Workspace({
               viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
               >
                 {/* Grid Slice Preview */}
-                {image && accordionValue.includes('slicing') && gridPreview.map((rect, i) => (
+                {image && accordionValue.includes('slicing') && sliceConfig.type !== 'normal' && gridPreview.map((rect, i) => (
                   <rect
                     key={`grid-preview-${i}`}
                     x={rect.x}
@@ -479,6 +480,7 @@ export function Workspace({
                       fill="none"
                       stroke="hsl(var(--accent))"
                       strokeWidth={1 / zoom}
+                      strokeDasharray={`${2/zoom} ${2/zoom}`}
                     />
                 )}
                 {/* Marquee for the selected sprite */}

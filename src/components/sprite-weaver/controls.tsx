@@ -94,11 +94,13 @@ export function ControlsPanel({
           </AccordionTrigger>
           <AccordionContent className="px-6">
             <Tabs value={sliceConfig.type} onValueChange={(value) => onSliceConfigChange({ type: value as SliceType })} className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="normal">Normal</TabsTrigger>
                 <TabsTrigger value="count">By Count</TabsTrigger>
                 <TabsTrigger value="size">By Size</TabsTrigger>
               </TabsList>
               <form onSubmit={handleGridSlice}>
+                <TabsContent value="normal"></TabsContent>
                 <TabsContent value="count">
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-2 gap-4">
@@ -128,26 +130,29 @@ export function ControlsPanel({
                     </div>
                 </TabsContent>
 
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="offsetX">Offset X</Label>
-                        <Input id="offsetX" type="number" value={sliceConfig.offsetX} onChange={(e) => onSliceConfigChange({ offsetX: parseInt(e.target.value, 10) || 0 })} min="0" />
+               {sliceConfig.type !== 'normal' && (
+                <>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="offsetX">Offset X</Label>
+                            <Input id="offsetX" type="number" value={sliceConfig.offsetX} onChange={(e) => onSliceConfigChange({ offsetX: parseInt(e.target.value, 10) || 0 })} min="0" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="offsetY">Offset Y</Label>
+                            <Input id="offsetY" type="number" value={sliceConfig.offsetY} onChange={(e) => onSliceConfigChange({ offsetY: parseInt(e.target.value, 10) || 0 })} min="0" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="paddingX">Padding X</Label>
+                            <Input id="paddingX" type="number" value={sliceConfig.paddingX} onChange={(e) => onSliceConfigChange({ paddingX: parseInt(e.target.value, 10) || 0 })} min="0" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="paddingY">Padding Y</Label>
+                            <Input id="paddingY" type="number" value={sliceConfig.paddingY} onChange={(e) => onSliceConfigChange({ paddingY: parseInt(e.target.value, 10) || 0 })} min="0" />
+                        </div>
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="offsetY">Offset Y</Label>
-                        <Input id="offsetY" type="number" value={sliceConfig.offsetY} onChange={(e) => onSliceConfigChange({ offsetY: parseInt(e.target.value, 10) || 0 })} min="0" />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="paddingX">Padding X</Label>
-                        <Input id="paddingX" type="number" value={sliceConfig.paddingX} onChange={(e) => onSliceConfigChange({ paddingX: parseInt(e.target.value, 10) || 0 })} min="0" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="paddingY">Padding Y</Label>
-                        <Input id="paddingY" type="number" value={sliceConfig.paddingY} onChange={(e) => onSliceConfigChange({ paddingY: parseInt(e.target.value, 10) || 0 })} min="0" />
-                    </div>
-                </div>
-
-                <Button type="submit" disabled={!imageLoaded} className="w-full mt-4">Slice</Button>
+                    <Button type="submit" disabled={!imageLoaded} className="w-full mt-4">Slice</Button>
+                </>
+               )}
               </form>
             </Tabs>
           </AccordionContent>

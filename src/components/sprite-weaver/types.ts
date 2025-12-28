@@ -23,7 +23,7 @@ export type Tool = 'select' | 'pan';
 
 export type Channel = 'rgba' | 'r' | 'g' | 'b' | 'a';
 
-export type SliceType = 'count' | 'size';
+export type SliceType = 'normal' | 'count' | 'size';
 
 export type SliceConfig = {
   type: SliceType;
