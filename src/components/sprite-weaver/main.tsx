@@ -25,6 +25,7 @@ export default function SpriteWeaverMain() {
     borderWidth: 1,
     handleSize: 10,
     pivotSize: 6,
+    showGrid: false,
   });
 
   const [activeTool, setActiveTool] = useState<Tool>('select');
@@ -81,8 +82,8 @@ export default function SpriteWeaverMain() {
       const centerX = (-viewState.pan.x + (document.body.clientWidth / 2)) / viewState.zoom - newSpriteWidth / 2;
       const centerY = (-viewState.pan.y + (document.body.clientHeight / 2)) / viewState.zoom - newSpriteHeight / 2;
       newSpriteRect = { 
-        x: Math.max(0, Math.min(centerX, imageSize.width - newSpriteWidth)), 
-        y: Math.max(0, Math.min(centerY, imageSize.height - newSpriteHeight)), 
+        x: Math.round(Math.max(0, Math.min(centerX, imageSize.width - newSpriteWidth))), 
+        y: Math.round(Math.max(0, Math.min(centerY, imageSize.height - newSpriteHeight))), 
         width: newSpriteWidth, 
         height: newSpriteHeight 
       };
@@ -136,16 +137,16 @@ export default function SpriteWeaverMain() {
       for (let col = 0; col < cols; col++) {
         const id = `sprite_grid_${row}_${col}`;
         const rect = {
-          x: offsetX + col * cellWidth,
-          y: offsetY + row * cellHeight,
-          width: cellWidth,
-          height: cellHeight,
+          x: Math.round(offsetX + col * cellWidth),
+          y: Math.round(offsetY + row * cellHeight),
+          width: Math.round(cellWidth),
+          height: Math.round(cellHeight),
         };
         newSprites.push({
           id,
           name: `Sprite ${row * cols + col + 1}`,
           rect,
-          pivot: { x: cellWidth / 2, y: cellHeight / 2 },
+          pivot: { x: Math.round(cellWidth / 2), y: Math.round(cellHeight / 2) },
         });
       }
     }

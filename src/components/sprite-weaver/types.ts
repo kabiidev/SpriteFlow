@@ -19,6 +19,7 @@ export type EditorSettings = {
   borderWidth: number;
   handleSize: number;
   pivotSize: number;
+  showGrid: boolean;
 };
 
 export type Tool = 'select' | 'pan';

@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Slider } from '@/components/ui/slider';
 import { type EditorSettings, type TextureFilter } from './types';
+import { Switch } from '../ui/switch';
 
 interface SpriteWeaverHeaderProps {
   onImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -66,6 +67,13 @@ export function SpriteWeaverHeader({
               <SheetTitle>Settings</SheetTitle>
             </SheetHeader>
             <div className="grid gap-6 py-6">
+              <div className="flex items-center justify-between">
+                <Label>Show Pixel Grid</Label>
+                <Switch 
+                  checked={editorSettings.showGrid}
+                  onCheckedChange={(checked) => onSettingsChange({ showGrid: checked })}
+                />
+              </div>
               <div className="grid gap-4">
                   <Label>Texture Filtering</Label>
                   <RadioGroup 
