@@ -68,7 +68,12 @@ export default function SpriteWeaverMain() {
     const newSprite: Sprite = {
       id: newId,
       name: `New Sprite ${sprites.length + 1}`,
-      rect: { x: centerX, y: centerY, width: newSpriteWidth, height: newSpriteHeight },
+      rect: { 
+        x: Math.max(0, Math.min(centerX, imageSize.width - newSpriteWidth)), 
+        y: Math.max(0, Math.min(centerY, imageSize.height - newSpriteHeight)), 
+        width: newSpriteWidth, 
+        height: newSpriteHeight 
+      },
       pivot: { x: newSpriteWidth/2, y: newSpriteHeight/2 },
     };
     setSprites(s => [...s, newSprite]);
@@ -96,19 +101,24 @@ export default function SpriteWeaverMain() {
     setSelectedSpriteId(newId);
   };
 
-  const handleGridSlice = (config: { rows: number; cols: number; }) => {
+  const handleGridSlice = (config: { rows: number; cols: number; offsetX: number; offsetY: number }) => {
     if (!imageSize.width) return;
-    const { rows, cols } = config;
+    const { rows, cols, offsetX, offsetY } = config;
     const newSprites: Sprite[] = [];
-    const cellWidth = imageSize.width / cols;
-    const cellHeight = imageSize.height / rows;
+    
+    const availableWidth = imageSize.width - offsetX;
+    const availableHeight = imageSize.height - offsetY;
+    if (availableWidth <= 0 || availableHeight <= 0) return;
+
+    const cellWidth = availableWidth / cols;
+    const cellHeight = availableHeight / rows;
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         const id = `sprite_grid_${row}_${col}`;
         const rect = {
-          x: col * cellWidth,
-          y: row * cellHeight,
+          x: offsetX + col * cellWidth,
+          y: offsetY + row * cellHeight,
           width: cellWidth,
           height: cellHeight,
         };
@@ -182,6 +192,7 @@ export default function SpriteWeaverMain() {
           onUpdateSprite={updateSprite}
           onUpdateSpriteRect={updateSpriteRect}
           onSetPivot={handleSetPivot}
+          imageSize={imageSize}
         />
       </div>
     </div>

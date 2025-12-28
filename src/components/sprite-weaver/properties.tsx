@@ -15,6 +15,7 @@ interface PropertiesPanelProps {
   onUpdateSprite: (id: string, updates: Partial<Sprite>) => void;
   onUpdateSpriteRect: (id: string, updates: Partial<Rect>) => void;
   onSetPivot: (id: string, preset: PivotPreset) => void;
+  imageSize: { width: number; height: number };
 }
 
 const pivotPresets: { preset: PivotPreset; label: string }[] = [
@@ -29,7 +30,7 @@ const pivotPresets: { preset: PivotPreset; label: string }[] = [
   { preset: 'bottomRight', label: 'Bottom Right' },
 ];
 
-export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSpriteRect, onSetPivot }: PropertiesPanelProps) {
+export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSpriteRect, onSetPivot, imageSize }: PropertiesPanelProps) {
   if (!selectedSprite) {
     return (
       <Card className="h-full w-80 rounded-none border-t-0 border-r-0">
@@ -41,7 +42,20 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   }
 
   const handleRectChange = (field: keyof Rect, value: string) => {
-    onUpdateSpriteRect(selectedSprite.id, { [field]: parseInt(value, 10) || 0 });
+    let numValue = parseInt(value, 10) || 0;
+    const { rect } = selectedSprite;
+    
+    if (field === 'x') {
+      numValue = Math.max(0, Math.min(numValue, imageSize.width - rect.width));
+    } else if (field === 'y') {
+      numValue = Math.max(0, Math.min(numValue, imageSize.height - rect.height));
+    } else if (field === 'width') {
+      numValue = Math.max(1, Math.min(numValue, imageSize.width - rect.x));
+    } else if (field === 'height') {
+      numValue = Math.max(1, Math.min(numValue, imageSize.height - rect.y));
+    }
+
+    onUpdateSpriteRect(selectedSprite.id, { [field]: numValue });
   };
   
   const handlePivotChange = (axis: 'x' | 'y', value: string) => {

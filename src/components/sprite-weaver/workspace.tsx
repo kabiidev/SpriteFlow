@@ -70,7 +70,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
   };
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!dragInfo) return;
+    if (!dragInfo || !imageSize.width) return;
 
     if (dragInfo.action === 'pan') {
        const dx = e.clientX - dragInfo.startMouse.x;
@@ -86,34 +86,53 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
 
 
     let newRect: Partial<Rect> = {};
+    
+    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
     switch (action) {
       case 'move':
-        newRect = { x: startRect.x + dx, y: startRect.y + dy };
+        newRect = { 
+          x: clamp(startRect.x + dx, 0, imageSize.width - startRect.width),
+          y: clamp(startRect.y + dy, 0, imageSize.height - startRect.height)
+        };
         break;
       case 'resize-tl':
-        newRect = { x: startRect.x + dx, y: startRect.y + dy, width: startRect.width - dx, height: startRect.height - dy };
+        newRect = { 
+            x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 10),
+            y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 10)
+        };
+        newRect.width = startRect.width - (newRect.x! - startRect.x);
+        newRect.height = startRect.height - (newRect.y! - startRect.y);
         break;
       case 'resize-t':
-        newRect = { y: startRect.y + dy, height: startRect.height - dy };
+        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 10) };
+        newRect.height = startRect.height - (newRect.y! - startRect.y);
         break;
       case 'resize-tr':
-        newRect = { y: startRect.y + dy, width: startRect.width + dx, height: startRect.height - dy };
+        newRect = { y: clamp(startRect.y + dy, 0, startRect.y + startRect.height - 10) };
+        newRect.height = startRect.height - (newRect.y! - startRect.y);
+        newRect.width = clamp(startRect.width + dx, 10, imageSize.width - startRect.x);
         break;
       case 'resize-r':
-        newRect = { width: startRect.width + dx };
+        newRect = { width: clamp(startRect.width + dx, 10, imageSize.width - startRect.x) };
         break;
       case 'resize-br':
-        newRect = { width: startRect.width + dx, height: startRect.height + dy };
+        newRect = { 
+            width: clamp(startRect.width + dx, 10, imageSize.width - startRect.x),
+            height: clamp(startRect.height + dy, 10, imageSize.height - startRect.y)
+        };
         break;
       case 'resize-b':
-        newRect = { height: startRect.height + dy };
+        newRect = { height: clamp(startRect.height + dy, 10, imageSize.height - startRect.y) };
         break;
       case 'resize-bl':
-        newRect = { x: startRect.x + dx, width: startRect.width - dx, height: startRect.height + dy };
+        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 10) };
+        newRect.width = startRect.width - (newRect.x! - startRect.x);
+        newRect.height = clamp(startRect.height + dy, 10, imageSize.height - startRect.y);
         break;
       case 'resize-l':
-        newRect = { x: startRect.x + dx, width: startRect.width - dx };
+        newRect = { x: clamp(startRect.x + dx, 0, startRect.x + startRect.width - 10) };
+        newRect.width = startRect.width - (newRect.x! - startRect.x);
         break;
     }
 
@@ -121,7 +140,7 @@ export function Workspace({ image, imageSize, sprites, selectedSpriteId, onSelec
     if (newRect.height && newRect.height < 10) newRect.height = 10;
 
     onUpdateSpriteRect(spriteId, newRect);
-  }, [dragInfo, onUpdateSpriteRect, zoom]);
+  }, [dragInfo, onUpdateSpriteRect, zoom, imageSize]);
 
   const handleMouseUp = useCallback(() => {
     if(dragInfo?.action === 'pan') setIsPanning(false);

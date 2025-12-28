@@ -22,7 +22,7 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 interface ControlsPanelProps {
   sprites: Sprite[];
   selectedSpriteId: string | null;
-  onGridSlice: (config: { rows: number; cols: number; }) => void;
+  onGridSlice: (config: { rows: number; cols: number; offsetX: number; offsetY: number }) => void;
   onAddSprite: () => void;
   onSelectSprite: (id: string) => void;
   onDeleteSprite: (id: string) => void;
@@ -44,7 +44,7 @@ export function ControlsPanel({
   textureFilter,
   onTextureFilterChange
 }: ControlsPanelProps) {
-  const [gridConfig, setGridConfig] = React.useState({ rows: 1, cols: 1 });
+  const [gridConfig, setGridConfig] = React.useState({ rows: 1, cols: 1, offsetX: 0, offsetY: 0 });
 
   const handleGridSlice = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +96,14 @@ export function ControlsPanel({
                   <Label htmlFor="cols">Columns</Label>
                   <Input id="cols" type="number" value={gridConfig.cols} onChange={(e) => setGridConfig(c => ({...c, cols: parseInt(e.target.value, 10) || 1}))} min="1" />
                 </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="offsetX">Offset X</Label>
+                  <Input id="offsetX" type="number" value={gridConfig.offsetX} onChange={(e) => setGridConfig(c => ({...c, offsetX: parseInt(e.target.value, 10) || 0}))} min="0" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="offsetY">Offset Y</Label>
+                  <Input id="offsetY" type="number" value={gridConfig.offsetY} onChange={(e) => setGridConfig(c => ({...c, offsetY: parseInt(e.target.value, 10) || 0}))} min="0" />
+                </div>
               </div>
               <Button type="submit" disabled={!imageLoaded}>Slice by Grid</Button>
             </form>
@@ -124,7 +132,7 @@ export function ControlsPanel({
               </TooltipProvider>
             </div>
             <Separator />
-            <ScrollArea className="h-[calc(100vh-450px)]">
+            <ScrollArea className="h-[calc(100vh-550px)]">
               {sprites.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">No sprites defined.</p>
               ) : (
