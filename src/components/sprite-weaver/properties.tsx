@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { Pen } from 'lucide-react';
 import type { Sprite, Rect } from './types';
 import { Button } from '../ui/button';
-import { Crosshair } from 'lucide-react';
+import { Crosshair, Image as ImageIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PivotPreset } from './types';
 import { ScrollArea } from '../ui/scroll-area';
@@ -19,6 +19,7 @@ interface PropertiesPanelProps {
   onUpdateSpriteRect: (id: string, updates: Partial<Rect>) => void;
   onSetPivot: (id: string, preset: PivotPreset) => void;
   imageSize: { width: number; height: number };
+  imageLoaded: boolean;
 }
 
 const pivotPresets: { preset: PivotPreset; label: string }[] = [
@@ -33,15 +34,25 @@ const pivotPresets: { preset: PivotPreset; label: string }[] = [
   { preset: 'bottomRight', label: 'Bottom Right' },
 ];
 
-export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSpriteRect, onSetPivot, imageSize }: PropertiesPanelProps) {
-  if (!selectedSprite) {
-    return (
+export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSpriteRect, onSetPivot, imageLoaded }: PropertiesPanelProps) {
+  const renderEmptyState = (title: string, description: string) => (
       <Card className="h-full w-full rounded-none border-t-0 border-r-0 border-l">
         <div className="flex h-full items-center justify-center">
-          <p className="text-muted-foreground">Select a sprite to edit</p>
+            <div className="flex flex-col items-center gap-2 text-center text-muted-foreground p-4">
+                <ImageIcon className="h-10 w-10" />
+                <h3 className="font-semibold">{title}</h3>
+                <p className="text-sm">{description}</p>
+            </div>
         </div>
       </Card>
-    );
+  );
+
+  if (!imageLoaded) {
+      return renderEmptyState("Import an image", "Import a spritesheet to begin editing sprite properties.");
+  }
+  
+  if (!selectedSprite) {
+    return renderEmptyState("No sprite selected", "Select a sprite in the list or create one in the workspace.");
   }
 
   const handleRectChange = (field: keyof Rect, value: string) => {
@@ -158,3 +169,5 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     </Card>
   );
 }
+
+    

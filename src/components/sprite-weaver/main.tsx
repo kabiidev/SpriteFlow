@@ -284,6 +284,7 @@ export default function SpriteWeaverMain() {
   const handleGridSlice = () => {
     if (!imageSize.width || gridPreview.length === 0) return;
     
+    // Create new sprites from the preview rectangles
     const newSprites: Sprite[] = gridPreview.map((rect, index) => {
         const id = `sprite_grid_${index}_${Date.now()}`;
         return {
@@ -294,9 +295,13 @@ export default function SpriteWeaverMain() {
         };
     });
 
+    // Replace existing sprites with the new ones (destructive action)
     setSprites(newSprites);
+    // Select all new sprites for export by default
     setSelectedForExport(new Set(newSprites.map(s => s.id)));
+    // Select the first new sprite
     setSelectedSpriteId(newSprites.length > 0 ? newSprites[0].id : null);
+    // Ensure the sprite list accordion is open
     if (!accordionValue.includes('sprites')) {
       setAccordionValue(v => ['sprites', ...v]);
     }
@@ -402,9 +407,12 @@ export default function SpriteWeaverMain() {
             onUpdateSpriteRect={updateSpriteRect}
             onSetPivot={handleSetPivot}
             imageSize={imageSize}
+            imageLoaded={!!image}
             />
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>
   );
 }
+
+    
