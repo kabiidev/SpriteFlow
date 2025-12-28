@@ -55,13 +55,13 @@ export function Workspace({
 
   useEffect(centerAndFit, [centerAndFit]);
   
-  const getMousePosOnCanvas = (e: React.MouseEvent | MouseEvent) => {
+  const getMousePosOnCanvas = useCallback((e: React.MouseEvent | MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left - pan.x) / zoom;
     const y = (e.clientY - rect.top - pan.y) / zoom;
     return { x, y };
-  };
+  }, [containerRef, pan, zoom]);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>, action: DragAction, spriteId?: string) => {
     e.preventDefault();
@@ -276,7 +276,7 @@ export function Workspace({
   }
 
   const { textureFilter, showGrid } = editorSettings;
-  const borderWidth = Math.max(0.5, 1 / zoom);
+  const borderWidth = 1 / zoom;
   const handleSize = 8;
   const pivotSize = 6;
   const handleOffset = handleSize / 2;
