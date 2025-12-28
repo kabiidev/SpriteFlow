@@ -352,16 +352,16 @@ export function Workspace({
                 textureFilter === 'point' ? 'image-pixelated' : ''
               )}
               style={channelFilterStyle}
+              alt="Sprite Sheet"
             />
             
             {showGrid && zoom > 4 && (
-              <div className="absolute top-0 left-0 w-full h-full pointer-events-none"
-                style={{
-                  backgroundSize: `${zoom}px ${zoom}px`,
-                  backgroundPosition: '-0.5px -0.5px',
-                  backgroundImage: `linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px),
-                                    linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px)`
-                }}
+               <div className="absolute top-0 left-0 w-full h-full pointer-events-none"
+                  style={{
+                      backgroundImage: `linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px),
+                                      linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px)`,
+                      backgroundSize: '1px 1px',
+                  }}
               />
             )}
             
@@ -370,6 +370,7 @@ export function Workspace({
                 className="absolute top-0 left-0 w-full h-full pointer-events-none"
                 style={{ width: imageSize.width, height: imageSize.height }}
                 viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
+                // This SVG is only for the creation marquee
               >
                   <rect
                     x={dragInfo.newRect.x}
@@ -395,17 +396,12 @@ export function Workspace({
                   top: sprite.rect.y,
                   width: sprite.rect.width,
                   height: sprite.rect.height,
-                  boxSizing: 'border-box'
+                  boxSizing: 'content-box', // Use content-box to keep outline outside
+                  outline: selectedSpriteId === sprite.id ? `1px solid hsl(var(--accent))` : 'none',
+                  outlineOffset: '0px'
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
-                 <div 
-                  className="w-full h-full"
-                  style={{ 
-                    outline: `1px solid ${selectedSpriteId === sprite.id ? 'hsl(var(--accent))' : 'hsl(var(--primary)/0.5)'}`,
-                    outlineOffset: '0px',
-                  }}
-                 >
                 {selectedSpriteId === sprite.id && (
                   <>
                     {/* Corners */}
@@ -417,12 +413,11 @@ export function Workspace({
                     <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `calc(50% - ${handleOffset / zoom}px)`, top: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-t', sprite.id)} />
                     <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `calc(50% - ${handleOffset / zoom}px)`, bottom: `-${(handleOffset) / zoom}px` }} onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
                     <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${handleOffset / zoom}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
-                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${handleOffset / zoom}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
+                    <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `-${(handleOffset) / zoom}px`, top: `calc(50% - ${(handleOffset / zoom)}px)` }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
                     {/* Pivot */}
                     <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize/zoom}px`, height: `${pivotSize/zoom}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2/zoom}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2/zoom}px)` }}/>
                   </>
                 )}
-                </div>
               </div>
             ))}
           </div>
