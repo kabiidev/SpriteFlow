@@ -42,7 +42,9 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
   }
 
   const handleRectChange = (field: keyof Rect, value: string) => {
-    let numValue = parseInt(value, 10) || 0;
+    let numValue = parseInt(value, 10);
+    if (isNaN(numValue)) numValue = 0;
+    
     const { rect } = selectedSprite;
     
     if (field === 'x') {
@@ -88,19 +90,19 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="pos-x">X</Label>
-                    <Input id="pos-x" type="number" value={selectedSprite.rect.x} onChange={e => handleRectChange('x', e.target.value)} />
+                    <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x)} onChange={e => handleRectChange('x', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="pos-y">Y</Label>
-                    <Input id="pos-y" type="number" value={selectedSprite.rect.y} onChange={e => handleRectChange('y', e.target.value)} />
+                    <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y)} onChange={e => handleRectChange('y', e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="width">Width</Label>
-                    <Input id="width" type="number" value={selectedSprite.rect.width} onChange={e => handleRectChange('width', e.target.value)} min="1" />
+                    <Input id="width" type="number" value={Math.round(selectedSprite.rect.width)} onChange={e => handleRectChange('width', e.target.value)} min="1" />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="height">Height</Label>
-                    <Input id="height" type="number" value={selectedSprite.rect.height} onChange={e => handleRectChange('height', e.target.value)} min="1" />
+                    <Input id="height" type="number" value={Math.round(selectedSprite.rect.height)} onChange={e => handleRectChange('height', e.target.value)} min="1" />
                 </div>
             </div>
         </div>

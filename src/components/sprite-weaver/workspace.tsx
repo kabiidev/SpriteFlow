@@ -138,7 +138,7 @@ export function Workspace({
 
     let newRect: Partial<Rect> = {};
     
-    const clamp = (value: number, min: number, max: number) => Math.round(Math.max(min, Math.min(value, max)));
+    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
     switch (action) {
       case 'move':
@@ -190,7 +190,12 @@ export function Workspace({
     if (newRect.width && newRect.width < 1) newRect.width = 1;
     if (newRect.height && newRect.height < 1) newRect.height = 1;
     
-    onUpdateSpriteRect(spriteId, newRect);
+    onUpdateSpriteRect(spriteId, {
+      x: newRect.x !== undefined ? Math.round(newRect.x) : undefined,
+      y: newRect.y !== undefined ? Math.round(newRect.y) : undefined,
+      width: newRect.width !== undefined ? Math.round(newRect.width) : undefined,
+      height: newRect.height !== undefined ? Math.round(newRect.height) : undefined,
+    });
   }, [dragInfo, onUpdateSpriteRect, zoom, imageSize, onAddSprite]);
 
   const handleMouseUp = useCallback(() => {
