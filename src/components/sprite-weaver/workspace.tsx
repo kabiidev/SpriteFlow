@@ -353,6 +353,7 @@ export function Workspace({
   // Unique IDs for SVG definitions.
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
+  const pixelSelectionPatternId = React.useId();
 
   return (
     <div
@@ -395,7 +396,7 @@ export function Workspace({
         {image && (
           <div className="relative" style={{ width: imageSize.width, height: imageSize.height }}>
             
-            {/* SVG definitions for filters (e.g., RGBA channels) and patterns (grid) */}
+            {/* SVG definitions for filters and patterns */}
             <svg width={0} height={0} className="absolute">
               <defs>
                 {/* Color matrix filter for viewing individual RGBA channels */}
@@ -407,7 +408,7 @@ export function Workspace({
                       "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
                     } />
                 </filter>
-                {/* SVG pattern for the pixel grid */}
+                 {/* SVG pattern for the pixel grid */}
                  <pattern
                     id={gridPatternId}
                     width={1}
@@ -421,6 +422,11 @@ export function Workspace({
                       strokeWidth={1 / zoom}
                     />
                   </pattern>
+                  {/* SVG pattern for the pixel selection marquee */}
+                   <pattern id={pixelSelectionPatternId} x="0" y="0" width={2} height={2} patternUnits="userSpaceOnUse">
+                      <rect x="0" y="0" width="1" height="1" fill="hsl(var(--accent))" />
+                      <rect x="1" y="1" width="1" height="1" fill="hsl(var(--accent))" />
+                    </pattern>
               </defs>
             </svg>
             
@@ -444,9 +450,9 @@ export function Workspace({
               </svg>
             )}
 
-            {/* Layer 3: The "marching ants" selection rectangle for creating a new sprite */}
+            {/* Layer 3: The pixel selection marquee for creating a new sprite */}
             {dragInfo?.action === 'create' && dragInfo.newRect && (
-              <svg 
+               <svg 
                 className="absolute top-0 left-0 w-full h-full pointer-events-none"
                 style={{ width: imageSize.width, height: imageSize.height }}
                 viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
@@ -457,22 +463,9 @@ export function Workspace({
                     width={dragInfo.newRect.width}
                     height={dragInfo.newRect.height}
                     fill="none"
-                    stroke="hsl(var(--accent))"
+                    stroke={`url(#${pixelSelectionPatternId})`}
                     strokeWidth={1 / zoom}
-                    strokeDasharray={`${4 / zoom} ${4/zoom}`}
-                    className='animate-marquee'
                   />
-                  <style>
-                    {`
-                      @keyframes marquee {
-                        0% { stroke-dashoffset: ${8 / zoom}; }
-                        100% { stroke-dashoffset: 0; }
-                      }
-                      .animate-marquee {
-                        animation: marquee 0.5s linear infinite;
-                      }
-                    `}
-                  </style>
               </svg>
             )}
 
@@ -563,5 +556,3 @@ export function Workspace({
     </div>
   );
 }
-
-    
