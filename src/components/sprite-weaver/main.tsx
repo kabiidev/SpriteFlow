@@ -46,7 +46,8 @@ export default function SpriteWeaverMain() {
     setSprites(s => s.map(sprite => {
       if (sprite.id !== id) return sprite;
       const newRect = { ...sprite.rect, ...rectUpdates };
-      return { ...sprite, rect: newRect };
+      const newPivot = getPivotCoords('center', newRect);
+      return { ...sprite, rect: newRect, pivot: newPivot };
     }));
   }, []);
 
@@ -77,6 +78,8 @@ export default function SpriteWeaverMain() {
     }
   };
   
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const handleAddSprite = (rect?: Rect) => {
     const newId = `sprite_${Date.now()}`;
     
@@ -88,8 +91,8 @@ export default function SpriteWeaverMain() {
       const newSpriteWidth = 64;
       const newSpriteHeight = 64;
       // Get the center of the viewport in canvas coordinates
-      const viewportCenterX = (-viewState.pan.x + (containerRef.current?.clientWidth ?? 0) / 2) / viewState.zoom;
-      const viewportCenterY = (-viewState.pan.y + (containerRef.current?.clientHeight ?? 0) / 2) / viewState.zoom;
+      const viewportCenterX = (containerRef.current && viewState.pan.x) ? (-viewState.pan.x + containerRef.current.clientWidth / 2) / viewState.zoom : imageSize.width / 2;
+      const viewportCenterY = (containerRef.current && viewState.pan.y) ? (-viewState.pan.y + containerRef.current.clientHeight / 2) / viewState.zoom : imageSize.height / 2;
       
       newSpriteRect = { 
         x: Math.round(Math.max(0, Math.min(viewportCenterX - newSpriteWidth / 2, imageSize.width - newSpriteWidth))), 
@@ -117,8 +120,6 @@ export default function SpriteWeaverMain() {
     }
     return newId;
   };
-
-  const containerRef = useRef<HTMLDivElement>(null);
   
   const handleDeleteSprite = (id: string) => {
     setSprites(s => s.filter(sprite => sprite.id !== id));

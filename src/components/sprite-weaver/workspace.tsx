@@ -130,19 +130,20 @@ export function Workspace({
         return;
     }
     
-    const dx = mousePos.x - dragInfo.startMouse.x;
-    const dy = mousePos.y - dragInfo.startMouse.y;
     const { action, spriteId, startRect } = dragInfo;
     
     if (!spriteId) return;
-
+    
+    const dx = mousePos.x - startRect.x - (mousePos.x - dragInfo.startMouse.x - startRect.x);
+    const dy = mousePos.y - startRect.y - (mousePos.y - dragInfo.startMouse.y - startRect.y);
+    
     let newRect: Partial<Rect> = {};
 
     switch (action) {
       case 'move':
         newRect = { 
-          x: clamp(startRect.x + dx, 0, imageSize.width - startRect.width),
-          y: clamp(startRect.y + dy, 0, imageSize.height - startRect.height)
+          x: clamp(startRect.x + mousePos.x - dragInfo.startMouse.x, 0, imageSize.width - startRect.width),
+          y: clamp(startRect.y + mousePos.y - dragInfo.startMouse.y, 0, imageSize.height - startRect.height)
         };
         break;
       case 'resize-tl':
@@ -207,15 +208,12 @@ export function Workspace({
 
   const handleMouseUp = useCallback(() => {
     if (dragInfo && dragInfo.action === 'create' && dragInfo.newRect) {
-      if (dragInfo.newRect.width > 0 && dragInfo.newRect.height > 0) {
-        const newId = onAddSprite(dragInfo.newRect);
-        if (newId) {
-          onUpdateSpriteRect(newId, dragInfo.newRect);
-        }
+      if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
+        onAddSprite(dragInfo.newRect);
       }
     }
     setDragInfo(null);
-  }, [dragInfo, onAddSprite, onUpdateSpriteRect]);
+  }, [dragInfo, onAddSprite]);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
