@@ -5,7 +5,7 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel, SliceType, SliceConfig } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, downloadBlob } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
@@ -357,11 +357,11 @@ export default function SpriteWeaverMain() {
               break;
             case 's':
               e.preventDefault();
-              handleExportSprites();
+              if(image) handleExportSprites();
               break;
             case 'e':
               e.preventDefault();
-              handleExportJson();
+              if(image) handleExportJson();
               break;
           }
         }
@@ -371,7 +371,7 @@ export default function SpriteWeaverMain() {
       return () => {
         window.removeEventListener('keydown', handleKeyDown);
       };
-    }, [handleExportSprites, handleExportJson]);
+    }, [image, handleExportSprites, handleExportJson]);
 
   return (
     <div className="flex h-screen w-full flex-col bg-background text-foreground">
