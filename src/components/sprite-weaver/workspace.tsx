@@ -1,7 +1,6 @@
 "use client";
 
-import React, 'react';
-import Image from 'next/image';
+import React from 'react';
 import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -427,7 +426,7 @@ export function Workspace({
               )}
             >
               <div className="text-center">
-                  <Image src="/logo.png" alt="Sprite Weaver Logo" width={64} height={64} className="mx-auto h-16 w-16" />
+                  <img src="/logo.png" alt="Sprite Weaver Logo" className="mx-auto h-16 w-16" />
                   <h3 className="mt-4 text-lg font-semibold text-foreground">
                     Drag and drop your spritesheet here
                   </h3>
