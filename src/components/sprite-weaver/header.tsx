@@ -121,9 +121,11 @@ export function SpriteWeaverHeader({
             </MenubarContent>
           </MenubarMenu>
           <Sheet>
-            <SheetTrigger asChild>
-                <MenubarTrigger>Settings</MenubarTrigger>
-            </SheetTrigger>
+            <MenubarMenu>
+                <SheetTrigger asChild>
+                    <MenubarTrigger>Settings</MenubarTrigger>
+                </SheetTrigger>
+            </MenubarMenu>
             <SheetContent>
                 <SheetHeader>
                 <SheetTitle>Settings</SheetTitle>
