@@ -73,7 +73,7 @@ export function ControlsPanel({
 
   return (
     <Card className="w-full h-full rounded-none border-t-0 border-l-0 border-b-0 flex flex-col">
-      <Accordion type="multiple" value={accordionValue} onValueChange={onAccordionValueChange} className="w-full">
+      <Accordion type="multiple" value={accordionValue} onValueChange={onAccordionValueChange} className="w-full flex-1 flex flex-col">
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">
             <div className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export function ControlsPanel({
               <h3 className="font-semibold">Sprite List</h3>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-0 flex-1 flex flex-col">
+          <AccordionContent className="px-0 flex-1 flex flex-col h-0">
             <div className="flex items-center justify-between px-6 pb-2">
               <div className='flex items-center gap-2'>
                  <Checkbox 
