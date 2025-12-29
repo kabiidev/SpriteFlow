@@ -38,6 +38,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Separator } from '../ui/separator';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface SpriteWeaverHeaderProps {
   onImageImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -126,143 +127,145 @@ export function SpriteWeaverHeader({
                     <MenubarTrigger>Settings</MenubarTrigger>
                 </SheetTrigger>
             </MenubarMenu>
-            <SheetContent>
+            <SheetContent className="flex flex-col">
                 <SheetHeader>
                 <SheetTitle>Settings</SheetTitle>
                 </SheetHeader>
-                <div className="grid gap-6 py-6">
-                <div className="grid gap-4">
-                    <Label className="text-sm font-medium">Appearance</Label>
-                    <div className="grid gap-4">
-                        <Label className="text-xs text-muted-foreground">Theme</Label>
-                        <TooltipProvider>
-                        <ToggleGroup type="single" value={theme} onValueChange={(value) => value && setTheme(value)} className="grid grid-cols-3 gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <ToggleGroupItem value="light" aria-label="Light theme">
-                                        <Sun className="h-5 w-5" />
-                                    </ToggleGroupItem>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Light</p></TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <ToggleGroupItem value="dark" aria-label="Dark theme">
-                                        <Moon className="h-5 w-5" />
-                                    </ToggleGroupItem>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Dark</p></TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <ToggleGroupItem value="system" aria-label="System theme">
-                                        <Laptop className="h-5 w-5" />
-                                    </ToggleGroupItem>
-                                </TooltipTrigger>
-                                <TooltipContent><p>System</p></TooltipContent>
-                            </Tooltip>
-                        </ToggleGroup>
-                        </TooltipProvider>
-                    </div>
-                </div>
-                <Separator />
-                <div className="grid gap-4">
-                    <Label className="text-sm font-medium">Editor</Label>
-                    <div className="flex items-center justify-between">
-                    <Label className='text-xs text-muted-foreground'>Show Pixel Grid</Label>
-                    <Switch 
-                        checked={editorSettings.showGrid}
-                        onCheckedChange={(checked) => onSettingsChange({ showGrid: checked })}
-                    />
-                    </div>
-                    <div className="grid gap-4">
-                        <Label className="text-xs text-muted-foreground">Texture Filtering</Label>
-                        <RadioGroup 
-                        value={editorSettings.textureFilter} 
-                        onValueChange={(value) => onSettingsChange({ textureFilter: value as TextureFilter })}
-                        className="text-sm"
-                        >
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="point" id="r1" />
-                                <Label htmlFor="r1" className="font-normal">Point (Pixelated)</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="bilinear" id="r2" />
-                                <Label htmlFor="r2" className="font-normal">Bilinear (Smooth)</Label>
-                            </div>
-                        </RadioGroup>
-                    </div>
-                    <div className="grid gap-4">
-                        <Label className="text-xs text-muted-foreground">Image Background</Label>
-                        <RadioGroup 
-                        value={editorSettings.workspaceBackground} 
-                        onValueChange={(value) => onSettingsChange({ workspaceBackground: value as WorkspaceBackground })}
-                        className="text-sm"
-                        >
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="transparent" id="bg-transparent" />
-                                <Label htmlFor="bg-transparent" className="font-normal flex items-center gap-2">
-                                <div className="h-4 w-4 rounded-sm checkerboard border"/>
-                                Transparent
-                                </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="white" id="bg-white" />
-                                <Label htmlFor="bg-white" className="font-normal flex items-center gap-2">
-                                <div className="h-4 w-4 rounded-sm bg-white border"/>
-                                White
-                                </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="black" id="bg-black" />
-                                <Label htmlFor="bg-black" className="font-normal flex items-center gap-2">
-                                <div className="h-4 w-4 rounded-sm bg-black border"/>
-                                Black
-                                </Label>
-                            </div>
-                        </RadioGroup>
-                    </div>
-                    <div className="grid gap-4">
-                    <Label className="text-xs text-muted-foreground">Hover Colors</Label>
-                    <div className='flex items-center justify-between'>
-                        <Label htmlFor="unlocked-hover-color" className='text-xs font-normal'>Unlocked</Label>
-                        <div className='relative'>
-                        <Input 
-                            id="unlocked-hover-color" 
-                            type="text" 
-                            className="w-32 h-8 pr-10" 
-                            value={editorSettings.unlockedHoverColor}
-                            onChange={(e) => onSettingsChange({ unlockedHoverColor: e.target.value })}
-                        />
-                        <Input 
-                            type="color" 
-                            className="absolute top-1 right-1 h-6 w-8 p-0 border-none bg-transparent cursor-pointer"
-                            value={editorSettings.unlockedHoverColor.slice(0, 7)}
-                            onChange={(e) => onSettingsChange({ unlockedHoverColor: e.target.value + editorSettings.unlockedHoverColor.slice(7) })}
-                        />
-                        </div>
-                    </div>
-                    <div className='flex items-center justify-between'>
-                        <Label htmlFor="locked-hover-color" className='text-xs font-normal'>Locked</Label>
-                        <div className='relative'>
-                        <Input 
-                            id="locked-hover-color" 
-                            type="text" 
-                            className="w-32 h-8 pr-10" 
-                            value={editorSettings.lockedHoverColor}
-                            onChange={(e) => onSettingsChange({ lockedHoverColor: e.target.value })}
-                        />
-                        <Input 
-                            type="color" 
-                            className="absolute top-1 right-1 h-6 w-8 p-0 border-none bg-transparent cursor-pointer"
-                            value={editorSettings.lockedHoverColor.slice(0, 7)}
-                            onChange={(e) => onSettingsChange({ lockedHoverColor: e.target.value + editorSettings.lockedHoverColor.slice(7) })}
-                        />
-                        </div>
-                    </div>
-                    </div>
-                </div>
-                </div>
+                <ScrollArea className="flex-1 pr-6">
+                  <div className="grid gap-6 py-6">
+                  <div className="grid gap-4">
+                      <Label className="text-sm font-medium">Appearance</Label>
+                      <div className="grid gap-4">
+                          <Label className="text-xs text-muted-foreground">Theme</Label>
+                          <TooltipProvider>
+                          <ToggleGroup type="single" value={theme} onValueChange={(value) => value && setTheme(value)} className="grid grid-cols-3 gap-2">
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <ToggleGroupItem value="light" aria-label="Light theme">
+                                          <Sun className="h-5 w-5" />
+                                      </ToggleGroupItem>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>Light</p></TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <ToggleGroupItem value="dark" aria-label="Dark theme">
+                                          <Moon className="h-5 w-5" />
+                                      </ToggleGroupItem>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>Dark</p></TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                  <TooltipTrigger asChild>
+                                      <ToggleGroupItem value="system" aria-label="System theme">
+                                          <Laptop className="h-5 w-5" />
+                                      </ToggleGroupItem>
+                                  </TooltipTrigger>
+                                  <TooltipContent><p>System</p></TooltipContent>
+                              </Tooltip>
+                          </ToggleGroup>
+                          </TooltipProvider>
+                      </div>
+                  </div>
+                  <Separator />
+                  <div className="grid gap-4">
+                      <Label className="text-sm font-medium">Editor</Label>
+                      <div className="flex items-center justify-between">
+                      <Label className='text-xs text-muted-foreground'>Show Pixel Grid</Label>
+                      <Switch 
+                          checked={editorSettings.showGrid}
+                          onCheckedChange={(checked) => onSettingsChange({ showGrid: checked })}
+                      />
+                      </div>
+                      <div className="grid gap-4">
+                          <Label className="text-xs text-muted-foreground">Texture Filtering</Label>
+                          <RadioGroup 
+                          value={editorSettings.textureFilter} 
+                          onValueChange={(value) => onSettingsChange({ textureFilter: value as TextureFilter })}
+                          className="text-sm"
+                          >
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="point" id="r1" />
+                                  <Label htmlFor="r1" className="font-normal">Point (Pixelated)</Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="bilinear" id="r2" />
+                                  <Label htmlFor="r2" className="font-normal">Bilinear (Smooth)</Label>
+                              </div>
+                          </RadioGroup>
+                      </div>
+                      <div className="grid gap-4">
+                          <Label className="text-xs text-muted-foreground">Image Background</Label>
+                          <RadioGroup 
+                          value={editorSettings.workspaceBackground} 
+                          onValueChange={(value) => onSettingsChange({ workspaceBackground: value as WorkspaceBackground })}
+                          className="text-sm"
+                          >
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="transparent" id="bg-transparent" />
+                                  <Label htmlFor="bg-transparent" className="font-normal flex items-center gap-2">
+                                  <div className="h-4 w-4 rounded-sm checkerboard border"/>
+                                  Transparent
+                                  </Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="white" id="bg-white" />
+                                  <Label htmlFor="bg-white" className="font-normal flex items-center gap-2">
+                                  <div className="h-4 w-4 rounded-sm bg-white border"/>
+                                  White
+                                  </Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="black" id="bg-black" />
+                                  <Label htmlFor="bg-black" className="font-normal flex items-center gap-2">
+                                  <div className="h-4 w-4 rounded-sm bg-black border"/>
+                                  Black
+                                  </Label>
+                              </div>
+                          </RadioGroup>
+                      </div>
+                      <div className="grid gap-4">
+                      <Label className="text-xs text-muted-foreground">Hover Colors</Label>
+                      <div className='flex items-center justify-between'>
+                          <Label htmlFor="unlocked-hover-color" className='text-xs font-normal'>Unlocked</Label>
+                          <div className='relative'>
+                          <Input 
+                              id="unlocked-hover-color" 
+                              type="text" 
+                              className="w-32 h-8 pr-10" 
+                              value={editorSettings.unlockedHoverColor}
+                              onChange={(e) => onSettingsChange({ unlockedHoverColor: e.target.value })}
+                          />
+                          <Input 
+                              type="color" 
+                              className="absolute top-1 right-1 h-6 w-8 p-0 border-none bg-transparent cursor-pointer"
+                              value={editorSettings.unlockedHoverColor.slice(0, 7)}
+                              onChange={(e) => onSettingsChange({ unlockedHoverColor: e.target.value + editorSettings.unlockedHoverColor.slice(7) })}
+                          />
+                          </div>
+                      </div>
+                      <div className='flex items-center justify-between'>
+                          <Label htmlFor="locked-hover-color" className='text-xs font-normal'>Locked</Label>
+                          <div className='relative'>
+                          <Input 
+                              id="locked-hover-color" 
+                              type="text" 
+                              className="w-32 h-8 pr-10" 
+                              value={editorSettings.lockedHoverColor}
+                              onChange={(e) => onSettingsChange({ lockedHoverColor: e.target.value })}
+                          />
+                          <Input 
+                              type="color" 
+                              className="absolute top-1 right-1 h-6 w-8 p-0 border-none bg-transparent cursor-pointer"
+                              value={editorSettings.lockedHoverColor.slice(0, 7)}
+                              onChange={(e) => onSettingsChange({ lockedHoverColor: e.target.value + editorSettings.lockedHoverColor.slice(7) })}
+                          />
+                          </div>
+                      </div>
+                      </div>
+                  </div>
+                  </div>
+                </ScrollArea>
             </SheetContent>
             </Sheet>
         </Menubar>
