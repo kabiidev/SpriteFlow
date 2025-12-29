@@ -99,7 +99,7 @@ export function Workspace({
 
   const handleZoom = (direction: 'in' | 'out') => {
     const scaleAmount = direction === 'in' ? 1.2 : 1 / 1.2;
-    const newZoom = Math.max(0.1, Math.min(100, zoom * scaleAmount));
+    const newZoom = Math.max(0.1, Math.min(10, zoom * scaleAmount));
     
     if (containerRef.current) {
         const { width: containerWidth, height: containerHeight } = containerRef.current.getBoundingClientRect();
@@ -298,7 +298,7 @@ export function Workspace({
   
     // Calculate new zoom level.
     const scaleAmount = e.deltaY * -0.001;
-    const newZoom = Math.max(0.1, Math.min(100, zoom * (1 + scaleAmount)));
+    const newZoom = Math.max(0.1, Math.min(10, zoom * (1 + scaleAmount)));
   
     // Get mouse position relative to the container.
     const rect = containerRef.current.getBoundingClientRect();
