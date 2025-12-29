@@ -92,7 +92,7 @@ export function ControlsPanel({
               <h3 className="font-semibold">Sprite List</h3>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-0 flex-1 flex flex-col h-0">
+          <AccordionContent className="px-0 flex-1 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-6 pb-2">
               <div className='flex items-center gap-2'>
                  <Checkbox 
