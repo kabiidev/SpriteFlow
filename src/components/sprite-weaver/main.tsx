@@ -370,6 +370,13 @@ export default function SpriteWeaverMain() {
         if ((e.target as HTMLElement).tagName.toLowerCase() === 'input') {
           return;
         }
+
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (selectedSpriteId) {
+            e.preventDefault();
+            handleDeleteSprite(selectedSpriteId);
+          }
+        }
   
         if (e.ctrlKey || e.metaKey) {
           switch (e.key.toLowerCase()) {
@@ -393,7 +400,7 @@ export default function SpriteWeaverMain() {
       return () => {
         window.removeEventListener('keydown', handleKeyDown);
       };
-    }, [image, handleExportSprites, handleExportJson]);
+    }, [image, selectedSpriteId, handleExportSprites, handleExportJson]);
 
   return (
     <div className="flex h-screen w-full flex-col bg-background text-foreground">
@@ -406,7 +413,6 @@ export default function SpriteWeaverMain() {
         jsonImportInputRef={jsonImportInputRef}
         editorSettings={editorSettings}
         onSettingsChange={handleSettingsChange}
-        imageInfo={imageInfo}
         imageLoaded={!!image}
       />
       <ResizablePanelGroup direction="horizontal" className="flex flex-1 overflow-hidden">
@@ -442,7 +448,6 @@ export default function SpriteWeaverMain() {
             onSetTool={setActiveTool}
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
-            accordionValue={accordionValue}
             onImageImport={handleImageImport}
             onBrowseClick={() => imageImportInputRef.current?.click()}
             />

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Cog, HelpCircle, Moon, Sun, Laptop } from 'lucide-react';
+import { Cog, Moon, Sun, Laptop } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -58,6 +58,7 @@ const shortcuts = [
     { keys: ['Space (hold)'], description: 'Temporarily use Pan Tool' },
     { keys: ['Mouse Wheel'], description: 'Zoom In / Out' },
     { keys: ['Middle-click', 'Drag'], description: 'Pan Workspace' },
+    { keys: ['Del / Backspace'], description: 'Delete Selected Sprite' },
 ]
 
 export function SpriteWeaverHeader({
