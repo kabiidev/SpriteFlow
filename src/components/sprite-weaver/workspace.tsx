@@ -412,16 +412,12 @@ export function Workspace({
        onDrop={handleDrop}
     >
       {/* Layer 0: Checkered background */}
-      <div className="absolute inset-0" style={{
-          background: "linear-gradient(45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--muted)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--muted)) 75%)",
-          backgroundSize: "20px 20px",
-          backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px"
-        }}>
+      <div className="absolute inset-0 checkerboard">
       </div>
 
       {/* Welcome message / Drop Zone when no image is loaded */}
       {!image && (
-        <div className="flex h-full flex-col items-center justify-center p-8">
+        <div className="absolute inset-0 flex h-full flex-col items-center justify-center p-8 z-10">
             <div 
               onClick={onBrowseClick}
               className={cn(
