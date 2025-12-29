@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Upload, Cog, FileJson } from 'lucide-react';
+import { Cog } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -14,7 +14,6 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { type EditorSettings, type TextureFilter } from './types';
 import { Switch } from '../ui/switch';
-import { Separator } from '../ui/separator';
 import {
   Menubar,
   MenubarContent,
@@ -24,7 +23,6 @@ import {
   MenubarShortcut,
   MenubarTrigger,
 } from "@/components/ui/menubar";
-import { Scissors } from 'lucide-react';
 
 interface SpriteWeaverHeaderProps {
   onImageImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -52,11 +50,6 @@ export function SpriteWeaverHeader({
 }: SpriteWeaverHeaderProps) {
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card px-4 md:px-6">
-      <div className="flex items-center gap-3">
-        <Scissors className="h-7 w-7 text-primary" />
-        <h1 className="text-xl font-bold tracking-tight">Sprite Weaver</h1>
-      </div>
-      <div className="flex items-center gap-2">
         <input
           type="file"
           ref={imageImportInputRef}
@@ -71,8 +64,7 @@ export function SpriteWeaverHeader({
           accept="application/json"
           className="hidden"
         />
-
-        <Menubar>
+        <Menubar className='border-none shadow-none'>
           <MenubarMenu>
             <MenubarTrigger>File</MenubarTrigger>
             <MenubarContent>
@@ -92,8 +84,6 @@ export function SpriteWeaverHeader({
             </MenubarContent>
           </MenubarMenu>
         </Menubar>
-
-        <Separator orientation='vertical' className='h-8 mx-2' />
 
         <Sheet>
           <SheetTrigger asChild>
@@ -132,7 +122,6 @@ export function SpriteWeaverHeader({
             </div>
           </SheetContent>
         </Sheet>
-      </div>
     </header>
   );
 }
