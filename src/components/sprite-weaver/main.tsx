@@ -7,7 +7,7 @@ import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
 import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
 import { useToast } from '@/hooks/use-toast';
-import { exportSprites } from '@/lib/sprite-utils';
+import { exportSprites, downloadBlob } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
 import {
   ResizableHandle,
@@ -29,7 +29,8 @@ export default function SpriteWeaverMain() {
 
   // Refs for DOM elements
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
+  const imageImportInputRef = useRef<HTMLInputElement>(null);
+  const jsonImportInputRef = useRef<HTMLInputElement>(null);
   
   // State for sprite data and selection
   const [sprites, setSprites] = useState<Sprite[]>([]);
@@ -130,6 +131,10 @@ export default function SpriteWeaverMain() {
       };
       reader.readAsDataURL(file);
     }
+     // Reset the input value to allow re-importing the same file
+    if (event.target) {
+      event.target.value = '';
+    }
   };
   
   /**
@@ -226,7 +231,7 @@ export default function SpriteWeaverMain() {
   /**
    * Exports the selected sprites as individual PNGs or a ZIP file.
    */
-  const handleExport = () => {
+  const handleExportSprites = () => {
     if (!imageRef.current) {
       toast({
         variant: 'destructive',
@@ -251,18 +256,105 @@ export default function SpriteWeaverMain() {
     toast({ title: 'Exporting Sprites', description: 'Your sprites are being downloaded.' });
   };
 
+  /**
+   * Exports sprite metadata to a JSON file.
+   */
+  const handleExportJson = () => {
+    if (sprites.length === 0) {
+      toast({ variant: 'destructive', title: 'Export Failed', description: 'There are no sprites to export.' });
+      return;
+    }
+    const jsonData = sprites.map(s => ({
+      name: s.name,
+      x: s.rect.x,
+      y: s.rect.y,
+      width: s.rect.width,
+      height: s.rect.height,
+      pivot: [s.pivot.x / s.rect.width, s.pivot.y / s.rect.height].map(v => isNaN(v) ? 0.5 : v),
+    }));
+    
+    const jsonString = JSON.stringify(jsonData, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    downloadBlob(blob, `${imageInfo?.name.split('.')[0] || 'sprites'}.json`);
+    toast({ title: 'JSON Exported', description: 'Sprite data has been saved.' });
+  };
+
+  /**
+   * Imports sprite metadata from a JSON file.
+   */
+  const handleImportJson = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const content = e.target?.result as string;
+          const data = JSON.parse(content);
+          
+          if (!Array.isArray(data)) {
+            throw new Error('JSON data must be an array.');
+          }
+
+          const newSprites: Sprite[] = data.map((item: any, index: number) => {
+            // Basic validation
+            if (typeof item.name !== 'string' || typeof item.x !== 'number' || typeof item.y !== 'number' || typeof item.width !== 'number' || typeof item.height !== 'number') {
+              throw new Error(`Invalid data for sprite at index ${index}.`);
+            }
+
+            const rect: Rect = {
+              x: item.x,
+              y: item.y,
+              width: item.width,
+              height: item.height,
+            };
+
+            let pivot = { x: rect.width / 2, y: rect.height / 2 }; // Default pivot
+            if (Array.isArray(item.pivot) && item.pivot.length === 2) {
+              pivot.x = rect.width * item.pivot[0];
+              pivot.y = rect.height * item.pivot[1];
+            }
+
+            return {
+              id: `sprite_${Date.now()}_${index}`,
+              name: item.name,
+              rect,
+              pivot,
+            };
+          });
+
+          setSprites(newSprites);
+          setSelectedSpriteId(newSprites[0]?.id || null);
+          setSelectedForExport(new Set(newSprites.map(s => s.id)));
+
+          toast({ title: 'JSON Imported', description: `${newSprites.length} sprites have been loaded.`});
+        } catch (error: any) {
+          toast({ variant: 'destructive', title: 'Import Failed', description: error.message || 'Could not parse JSON file.' });
+        }
+      };
+      reader.readAsText(file);
+    }
+     // Reset the input value to allow re-importing the same file
+     if (event.target) {
+        event.target.value = '';
+      }
+  };
+
   // Find the currently selected sprite object from the array
   const selectedSprite = sprites.find(s => s.id === selectedSpriteId);
 
   return (
     <div className="flex h-screen w-full flex-col bg-background text-foreground">
       <SpriteWeaverHeader
-        onImport={handleImageImport}
-        onExport={handleExport}
-        importInputRef={importInputRef}
+        onImageImport={handleImageImport}
+        onJsonImport={handleImportJson}
+        onExportSprites={handleExportSprites}
+        onExportJson={handleExportJson}
+        imageImportInputRef={imageImportInputRef}
+        jsonImportInputRef={jsonImportInputRef}
         editorSettings={editorSettings}
         onSettingsChange={handleSettingsChange}
         imageInfo={imageInfo}
+        imageLoaded={!!image}
       />
       <ResizablePanelGroup direction="horizontal" className="flex flex-1 overflow-hidden">
         <ResizablePanel defaultSize={25} minSize={18} maxSize={40} collapsible={true} collapsedSize={0}>

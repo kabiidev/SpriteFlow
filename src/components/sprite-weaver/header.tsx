@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Upload, Scissors, Cog } from 'lucide-react';
+import { Download, Upload, Scissors, Cog, FileJson } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -14,24 +14,31 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { type EditorSettings, type TextureFilter } from './types';
 import { Switch } from '../ui/switch';
-import { Input } from '../ui/input';
+import { Separator } from '../ui/separator';
 
 interface SpriteWeaverHeaderProps {
-  onImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  onExport: () => void;
-  importInputRef: React.RefObject<HTMLInputElement>;
+  onImageImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onJsonImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onExportSprites: () => void;
+  onExportJson: () => void;
+  imageImportInputRef: React.RefObject<HTMLInputElement>;
+  jsonImportInputRef: React.RefObject<HTMLInputElement>;
   editorSettings: EditorSettings;
   onSettingsChange: (settings: Partial<EditorSettings>) => void;
   imageInfo: { name: string; size: number; width: number; height: number } | null;
+  imageLoaded: boolean;
 }
 
 export function SpriteWeaverHeader({
-  onImport,
-  onExport,
-  importInputRef,
+  onImageImport,
+  onJsonImport,
+  onExportSprites,
+  onExportJson,
+  imageImportInputRef,
+  jsonImportInputRef,
   editorSettings,
   onSettingsChange,
-  imageInfo
+  imageLoaded
 }: SpriteWeaverHeaderProps) {
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card px-4 md:px-6">
@@ -42,26 +49,48 @@ export function SpriteWeaverHeader({
       <div className="flex items-center gap-2">
         <input
           type="file"
-          ref={importInputRef}
-          onChange={onImport}
+          ref={imageImportInputRef}
+          onChange={onImageImport}
           accept="image/png, image/jpeg"
           className="hidden"
         />
+        <input
+          type="file"
+          ref={jsonImportInputRef}
+          onChange={onJsonImport}
+          accept="application/json"
+          className="hidden"
+        />
+
         <Button
           variant="outline"
-          onClick={() => importInputRef.current?.click()}
+          onClick={() => imageImportInputRef.current?.click()}
         >
-          <Upload />
+          <Upload className="h-4 w-4" />
           Import Sheet
         </Button>
-        <Button onClick={onExport} variant="accent">
-          <Download />
+        <Button variant="outline" onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
+          <FileJson className="h-4 w-4" />
+           Import JSON
+        </Button>
+
+        <Separator orientation='vertical' className='h-8 mx-2' />
+
+        <Button onClick={onExportSprites} variant="accent" disabled={!imageLoaded}>
+          <Download className="h-4 w-4" />
           Export Sprites
         </Button>
+        <Button onClick={onExportJson} variant="accent" disabled={!imageLoaded}>
+            <FileJson className="h-4 w-4" />
+            Export JSON
+        </Button>
+
+        <Separator orientation='vertical' className='h-8 mx-2' />
+
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="outline" size="icon">
-              <Cog />
+              <Cog className="h-4 w-4" />
             </Button>
           </SheetTrigger>
           <SheetContent>
