@@ -47,7 +47,6 @@ interface SpriteWeaverHeaderProps {
   jsonImportInputRef: React.RefObject<HTMLInputElement>;
   editorSettings: EditorSettings;
   onSettingsChange: (settings: Partial<EditorSettings>) => void;
-  imageInfo: { name: string; size: number; width: number; height: number } | null;
   imageLoaded: boolean;
 }
 

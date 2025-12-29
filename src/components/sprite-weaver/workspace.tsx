@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, 'react';
+import Image from 'next/image';
 import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ZoomIn, ZoomOut, Move, MousePointer, UploadCloud, Minus, Plus } from 'lucide-react';
+import { ZoomIn, ZoomOut, Move, MousePointer, Minus, Plus } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -42,12 +43,12 @@ export function Workspace({
   onImageImport, onBrowseClick
 }: WorkspaceProps) {
   // Ref to the main container div, used to calculate dimensions for centering/panning.
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = React.useRef<HTMLDivElement>(null);
   
   const { zoom, pan } = viewState;
   
   // State for drag operations (moving, resizing, panning, creating).
-  const [dragInfo, setDragInfo] = useState<{ 
+  const [dragInfo, setDragInfo] = React.useState<{ 
     action: DragAction; 
     spriteId?: string; 
     startRect: Rect; 
@@ -55,7 +56,7 @@ export function Workspace({
     newRect?: Rect 
   } | null>(null);
 
-  const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [isDraggingOver, setIsDraggingOver] = React.useState(false);
 
   const { textureFilter, showGrid } = editorSettings;
 
@@ -63,7 +64,7 @@ export function Workspace({
    * Centers and fits the image within the workspace view.
    * This is called when a new image is loaded.
    */
-  const centerAndFit = useCallback(() => {
+  const centerAndFit = React.useCallback(() => {
     if (!imageSize.width || !containerRef.current) return;
     const { width: containerWidth, height: containerHeight } = containerRef.current.getBoundingClientRect();
     const zoomX = containerWidth / imageSize.width * 0.9;
@@ -80,7 +81,7 @@ export function Workspace({
   }, [imageSize, onViewStateChange]);
 
   // Effect to center the image whenever a new one is loaded.
-  useEffect(() => {
+  React.useEffect(() => {
     if (image) {
       centerAndFit();
     }
@@ -90,7 +91,7 @@ export function Workspace({
    * Calculates the mouse position on the scaled and panned canvas.
    * This is a crucial utility for all mouse interactions.
    */
-  const getMousePosOnCanvas = useCallback((e: React.MouseEvent | MouseEvent) => {
+  const getMousePosOnCanvas = React.useCallback((e: React.MouseEvent | MouseEvent) => {
     if (!containerRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left - pan.x) / zoom;
@@ -160,7 +161,7 @@ export function Workspace({
    * Handles the mouse move event to update the state during a drag action.
    * This function contains the core logic for panning, resizing, and creating.
    */
-  const handleMouseMove = useCallback((e: MouseEvent) => {
+  const handleMouseMove = React.useCallback((e: MouseEvent) => {
     if (!dragInfo || !imageSize.width) return;
     
     const mousePos = getMousePosOnCanvas(e);
@@ -277,7 +278,7 @@ export function Workspace({
   /**
    * Handles the mouse up event to finalize a drag action.
    */
-  const handleMouseUp = useCallback(() => {
+  const handleMouseUp = React.useCallback(() => {
     // If a new sprite was being created, add it to the state.
     if (dragInfo?.action === 'create' && dragInfo.newRect) {
       if (dragInfo.newRect.width > 1 && dragInfo.newRect.height > 1) {
@@ -336,7 +337,7 @@ export function Workspace({
 
 
   // Effect to add and remove global mouse event listeners for drag operations.
-  useEffect(() => {
+  React.useEffect(() => {
     const handleMouseMoveEvent = (e: MouseEvent) => handleMouseMove(e);
     const handleMouseUpEvent = () => handleMouseUp();
 
@@ -349,7 +350,7 @@ export function Workspace({
   }, [handleMouseMove, handleMouseUp]);
 
   // Effect to handle keyboard shortcuts for tool selection.
-  useEffect(() => {
+  React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { 
       // Don't interfere with text inputs.
       if (document.activeElement?.tagName === 'INPUT') return;
@@ -426,7 +427,7 @@ export function Workspace({
               )}
             >
               <div className="text-center">
-                  <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <Image src="/logo.png" alt="Sprite Weaver Logo" width={64} height={64} className="mx-auto h-16 w-16" />
                   <h3 className="mt-4 text-lg font-semibold text-foreground">
                     Drag and drop your spritesheet here
                   </h3>
