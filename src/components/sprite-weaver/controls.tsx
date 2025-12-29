@@ -72,7 +72,7 @@ export function ControlsPanel({
   const someSelected = selectedForExport.size > 0 && selectedForExport.size < sprites.length;
 
   return (
-    <Card className="w-full h-full rounded-none border-t-0 border-l-0 border-b-0">
+    <Card className="w-full h-full rounded-none border-t-0 border-l-0 border-b-0 flex flex-col">
       <Accordion type="multiple" value={accordionValue} onValueChange={onAccordionValueChange} className="w-full">
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">
@@ -85,14 +85,14 @@ export function ControlsPanel({
             {/* Slicing UI has been removed as requested */}
           </AccordionContent>
         </AccordionItem>
-        <AccordionItem value="sprites">
+        <AccordionItem value="sprites" className="flex-1 flex flex-col">
           <AccordionTrigger className="px-6">
             <div className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5" />
               <h3 className="font-semibold">Sprite List</h3>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-0">
+          <AccordionContent className="px-0 flex-1 flex flex-col">
             <div className="flex items-center justify-between px-6 pb-2">
               <div className='flex items-center gap-2'>
                  <Checkbox 
@@ -118,7 +118,7 @@ export function ControlsPanel({
               </TooltipProvider>
             </div>
             <Separator />
-            <ScrollArea className="h-[calc(100vh-480px)]">
+            <ScrollArea className="flex-1">
               {sprites.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">No sprites defined.</p>
               ) : (
