@@ -397,7 +397,7 @@ export function Workspace({
   return (
     <div
       ref={containerRef}
-      className="relative flex-1 bg-muted/30 overflow-hidden h-full"
+      className="relative flex-1 bg-black overflow-hidden h-full"
       style={{ cursor: getCursor() }}
       onWheel={handleWheel}
       onMouseDown={(e) => { 
@@ -411,10 +411,6 @@ export function Workspace({
        onDragLeave={handleDragLeave}
        onDrop={handleDrop}
     >
-      {/* Layer 0: Checkered background */}
-      <div className="absolute inset-0 checkerboard">
-      </div>
-
       {/* Welcome message / Drop Zone when no image is loaded */}
       {!image && (
         <div className="absolute inset-0 flex h-full flex-col items-center justify-center p-8 z-10">
@@ -485,9 +481,9 @@ export function Workspace({
               </defs>
             </svg>
 
-             {/* Layer 0.5: Solid background for the image */}
+             {/* Layer 0.5: Checkered background for the image area */}
             <div
-              className="absolute top-0 left-0 bg-black"
+              className="absolute top-0 left-0 checkerboard"
               style={{ width: imageSize.width, height: imageSize.height }}
             />
             
@@ -656,5 +652,3 @@ export function Workspace({
     </div>
   );
 }
-
-    
