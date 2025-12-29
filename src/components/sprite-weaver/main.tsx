@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel, SliceConfig } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
@@ -51,71 +51,6 @@ export default function SpriteWeaverMain() {
   // State for the currently active tool in the workspace
   const [activeTool, setActiveTool] = useState<Tool>('select');
   const [activeChannel, setActiveChannel] = useState<Channel>('rgba');
-
-  // State for the slicing configuration
-  const [sliceConfig, setSliceConfig] = useState<SliceConfig>({
-    type: 'normal',
-    rows: 1,
-    cols: 1,
-    cellWidth: 64,
-    cellHeight: 64,
-    offsetX: 0,
-    offsetY: 0,
-    paddingX: 0,
-    paddingY: 0,
-  });
-
-  /**
-   * Calculates the grid preview rectangles based on the current sliceConfig.
-   * This is memoized to avoid recalculation on every render.
-   */
-  const gridPreview = useMemo((): Rect[] => {
-    if (!imageSize.width || !imageSize.height || sliceConfig.type === 'normal') return [];
-
-    const { type, rows, cols, cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
-    const previewRects: Rect[] = [];
-
-    const availableWidth = imageSize.width - offsetX;
-    const availableHeight = imageSize.height - offsetY;
-    if (availableWidth <= 0 || availableHeight <= 0) return [];
-    
-    let effectiveCellWidth = 0;
-    let effectiveCellHeight = 0;
-    let numCols = 0;
-    let numRows = 0;
-
-    if (type === 'count') {
-      if (cols <= 0 || rows <= 0) return [];
-      effectiveCellWidth = (availableWidth - (cols - 1) * paddingX) / cols;
-      effectiveCellHeight = (availableHeight - (rows - 1) * paddingY) / rows;
-      numCols = cols;
-      numRows = rows;
-    } else { // type === 'size'
-      effectiveCellWidth = cellWidth;
-      effectiveCellHeight = cellHeight;
-      if (effectiveCellWidth <= 0 || effectiveCellHeight <= 0) return [];
-      numCols = Math.floor((availableWidth + paddingX) / (effectiveCellWidth + paddingX));
-      numRows = Math.floor((availableHeight + paddingY) / (effectiveCellHeight + paddingY));
-    }
-    
-    if (effectiveCellWidth <= 0 || effectiveCellHeight <= 0) return [];
-
-    for (let row = 0; row < numRows; row++) {
-      for (let col = 0; col < numCols; col++) {
-        const rect = {
-          x: offsetX + col * (effectiveCellWidth + paddingX),
-          y: offsetY + row * (effectiveCellHeight + paddingY),
-          width: effectiveCellWidth,
-          height: effectiveCellHeight,
-        };
-        if (rect.width > 0 && rect.height > 0) {
-            previewRects.push(rect);
-        }
-      }
-    }
-
-    return previewRects;
-  }, [sliceConfig, imageSize]);
 
   /**
    * Updates editor settings.
@@ -277,36 +212,6 @@ export default function SpriteWeaverMain() {
       setAccordionValue(v => ['sprites', ...v]);
     }
   };
-
-  /**
-   * Automatically slices the spritesheet into a grid of sprites based on the gridPreview.
-   */
-  const handleGridSlice = () => {
-    if (!imageSize.width || gridPreview.length === 0) return;
-    
-    // Create new sprites from the preview rectangles
-    const newSprites: Sprite[] = gridPreview.map((rect, index) => {
-        const id = `sprite_grid_${index}_${Date.now()}`;
-        return {
-          id,
-          name: `Sprite ${index + 1}`,
-          rect,
-          pivot: { x: Math.round(rect.width / 2), y: Math.round(rect.height / 2) },
-        };
-    });
-
-    // Replace existing sprites with the new ones (destructive action)
-    setSprites(newSprites);
-    // Select all new sprites for export by default
-    setSelectedForExport(new Set(newSprites.map(s => s.id)));
-    // Select the first new sprite
-    setSelectedSpriteId(newSprites.length > 0 ? newSprites[0].id : null);
-    // Ensure the sprite list accordion is open
-    if (!accordionValue.includes('sprites')) {
-      setAccordionValue(v => ['sprites', ...v]);
-    }
-    toast({ title: "Grid Slice Complete", description: `${newSprites.length} sprites created.` });
-  };
   
   /**
    * Sets the pivot point of a sprite based on a preset.
@@ -363,7 +268,6 @@ export default function SpriteWeaverMain() {
         <ResizablePanel defaultSize={25} minSize={18} maxSize={40} collapsible={true} collapsedSize={0}>
           <ControlsPanel
             sprites={sprites}
-            onGridSlice={handleGridSlice}
             onAddSprite={() => handleAddSprite()}
             onDeleteSprite={handleDeleteSprite}
             onDuplicateSprite={handleDuplicateSprite}
@@ -374,8 +278,6 @@ export default function SpriteWeaverMain() {
             onSetSelectedForExport={setSelectedForExport}
             accordionValue={accordionValue}
             onAccordionValueChange={setAccordionValue}
-            sliceConfig={sliceConfig}
-            onSliceConfigChange={setSliceConfig}
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
@@ -394,9 +296,7 @@ export default function SpriteWeaverMain() {
             onSetTool={setActiveTool}
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
-            gridPreview={gridPreview}
             accordionValue={accordionValue}
-            sliceConfig={sliceConfig}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />
@@ -414,5 +314,3 @@ export default function SpriteWeaverMain() {
     </div>
   );
 }
-
-    

@@ -9,21 +9,18 @@ import {
 } from '@/components/ui/accordion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon } from 'lucide-react';
-import type { Sprite, SliceConfig, SliceType } from './types';
+import type { Sprite } from './types';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface ControlsPanelProps {
   sprites: Sprite[];
   selectedSpriteId: string | null;
-  onGridSlice: () => void;
   onAddSprite: () => void;
   onSelectSprite: (id: string) => void;
   onDeleteSprite: (id: string) => void;
@@ -33,14 +30,11 @@ interface ControlsPanelProps {
   onSetSelectedForExport: (value: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
   accordionValue: string[];
   onAccordionValueChange: (value: string[]) => void;
-  sliceConfig: SliceConfig;
-  onSliceConfigChange: (config: Partial<SliceConfig>) => void;
 }
 
 export function ControlsPanel({
   sprites,
   selectedSpriteId,
-  onGridSlice,
   onAddSprite,
   onSelectSprite,
   onDeleteSprite,
@@ -50,15 +44,8 @@ export function ControlsPanel({
   onSetSelectedForExport,
   accordionValue,
   onAccordionValueChange,
-  sliceConfig,
-  onSliceConfigChange,
 }: ControlsPanelProps) {
 
-  const handleGridSlice = (e: React.FormEvent) => {
-    e.preventDefault();
-    onGridSlice();
-  };
-  
   const handleToggleAllForExport = (checked: boolean) => {
     if (checked) {
       onSetSelectedForExport(new Set(sprites.map(s => s.id)));
@@ -93,68 +80,7 @@ export function ControlsPanel({
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-6">
-            <Tabs value={sliceConfig.type} onValueChange={(value) => onSliceConfigChange({ type: value as SliceType })} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="normal">Normal</TabsTrigger>
-                <TabsTrigger value="count">By Count</TabsTrigger>
-                <TabsTrigger value="size">By Size</TabsTrigger>
-              </TabsList>
-              <form onSubmit={handleGridSlice}>
-                <TabsContent value="normal"></TabsContent>
-                <TabsContent value="count">
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="cols">Columns</Label>
-                                <Input id="cols" type="number" value={sliceConfig.cols} onChange={(e) => onSliceConfigChange({ cols: parseInt(e.target.value, 10) || 1 })} min="1" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="rows">Rows</Label>
-                                <Input id="rows" type="number" value={sliceConfig.rows} onChange={(e) => onSliceConfigChange({ rows: parseInt(e.target.value, 10) || 1 })} min="1" />
-                            </div>
-                        </div>
-                    </div>
-                </TabsContent>
-                <TabsContent value="size">
-                   <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="cellWidth">Cell Width</Label>
-                                <Input id="cellWidth" type="number" value={sliceConfig.cellWidth} onChange={(e) => onSliceConfigChange({ cellWidth: parseInt(e.target.value, 10) || 1 })} min="1" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="cellHeight">Cell Height</Label>
-                                <Input id="cellHeight" type="number" value={sliceConfig.cellHeight} onChange={(e) => onSliceConfigChange({ cellHeight: parseInt(e.target.value, 10) || 1 })} min="1" />
-                            </div>
-                        </div>
-                    </div>
-                </TabsContent>
-
-               {sliceConfig.type !== 'normal' && (
-                <>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="offsetX">Offset X</Label>
-                            <Input id="offsetX" type="number" value={sliceConfig.offsetX} onChange={(e) => onSliceConfigChange({ offsetX: parseInt(e.target.value, 10) || 0 })} min="0" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="offsetY">Offset Y</Label>
-                            <Input id="offsetY" type="number" value={sliceConfig.offsetY} onChange={(e) => onSliceConfigChange({ offsetY: parseInt(e.target.value, 10) || 0 })} min="0" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="paddingX">Padding X</Label>
-                            <Input id="paddingX" type="number" value={sliceConfig.paddingX} onChange={(e) => onSliceConfigChange({ paddingX: parseInt(e.target.value, 10) || 0 })} min="0" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="paddingY">Padding Y</Label>
-                            <Input id="paddingY" type="number" value={sliceConfig.paddingY} onChange={(e) => onSliceConfigChange({ paddingY: parseInt(e.target.value, 10) || 0 })} min="0" />
-                        </div>
-                    </div>
-                    <Button type="submit" disabled={!imageLoaded} className="w-full mt-4">Slice</Button>
-                </>
-               )}
-              </form>
-            </Tabs>
+            {/* Slicing UI has been removed as requested */}
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="sprites">
