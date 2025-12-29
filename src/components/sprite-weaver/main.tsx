@@ -196,6 +196,7 @@ export default function SpriteWeaverMain() {
         height: Math.round(newSpriteRect.height),
       },
       pivot: { x: newSpriteRect.width/2, y: newSpriteRect.height/2 },
+      locked: false,
     };
     setSprites(s => [...s, newSprite]);
     setSelectedSpriteId(newId);
@@ -293,6 +294,7 @@ export default function SpriteWeaverMain() {
       width: s.rect.width,
       height: s.rect.height,
       pivot: [s.pivot.x / s.rect.width, s.pivot.y / s.rect.height].map(v => isNaN(v) ? 0.5 : v),
+      locked: !!s.locked,
     }));
     
     const jsonString = JSON.stringify(jsonData, null, 2);
@@ -341,6 +343,7 @@ export default function SpriteWeaverMain() {
               name: item.name,
               rect,
               pivot,
+              locked: !!item.locked,
             };
           });
 
@@ -400,7 +403,7 @@ export default function SpriteWeaverMain() {
       return () => {
         window.removeEventListener('keydown', handleKeyDown);
       };
-    }, [image, selectedSpriteId, handleExportSprites, handleExportJson]);
+    }, [image, selectedSpriteId, handleExportSprites, handleExportJson, handleDeleteSprite]);
 
   return (
     <div className="flex h-screen w-full flex-col bg-background text-foreground">
@@ -422,6 +425,7 @@ export default function SpriteWeaverMain() {
             onAddSprite={() => handleAddSprite()}
             onDeleteSprite={handleDeleteSprite}
             onDuplicateSprite={handleDuplicateSprite}
+            onUpdateSprite={updateSprite}
             imageLoaded={!!image}
             selectedSpriteId={selectedSpriteId}
             onSelectSprite={setSelectedSpriteId}

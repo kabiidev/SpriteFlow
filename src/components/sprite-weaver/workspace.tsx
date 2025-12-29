@@ -23,7 +23,6 @@ interface WorkspaceProps {
   onSetTool: (tool: Tool) => void;
   activeChannel: Channel;
   onSetChannel: (channel: Channel) => void;
-  accordionValue: string[];
   onImageImport: (event: React.DragEvent<HTMLDivElement>) => void;
   onBrowseClick: () => void;
 }
@@ -145,6 +144,7 @@ export function Workspace({
     if (spriteId) {
       const sprite = sprites.find(s => s.id === spriteId);
       if (sprite) {
+        if(sprite.locked) return; // Do not allow interaction if locked
         if(selectedSpriteId !== spriteId) onSelectSprite(spriteId);
         setDragInfo({
           action,
@@ -480,8 +480,8 @@ export function Workspace({
                   </pattern>
               </defs>
             </svg>
-
-             {/* Layer 0.5: Checkered background for the image area */}
+            
+            {/* Layer 0: The image background (checkered for transparency) */}
             <div
               className="absolute top-0 left-0 checkerboard"
               style={{ width: imageSize.width, height: imageSize.height }}
@@ -540,7 +540,7 @@ export function Workspace({
                         width={sprite.rect.width}
                         height={sprite.rect.height}
                         fill="none"
-                        stroke="hsl(var(--accent))"
+                        stroke={sprite.locked ? "hsl(var(--destructive))" : "hsl(var(--accent))"}
                         strokeWidth={1 / zoom}
                         className="pointer-events-none"
                       />
@@ -553,8 +553,8 @@ export function Workspace({
               <div
                 key={sprite.id}
                 className={cn("absolute select-none", 
-                  activeTool === 'select' && "cursor-move",
-                  "hover:bg-black/20"
+                  activeTool === 'select' && !sprite.locked && "cursor-move",
+                  !sprite.locked && "hover:bg-black/20"
                 )}
                 style={{
                   left: sprite.rect.x,
@@ -566,7 +566,7 @@ export function Workspace({
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
                 {/* Resize handles and pivot point for the selected sprite */}
-                {selectedSpriteId === sprite.id && (
+                {selectedSpriteId === sprite.id && !sprite.locked && (
                   <>
                     {/* Corners */}
                     <div className="absolute cursor-nwse-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `0`, top: `0`, transform: 'translate(-50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-tl', sprite.id)} />
@@ -578,10 +578,10 @@ export function Workspace({
                     <div className="absolute cursor-ns-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `50%`, bottom: `0`, transform: 'translate(-50%, 50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-b', sprite.id)} />
                     <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, left: `0`, top: `50%`, transform: 'translate(-50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-l', sprite.id)} />
                     <div className="absolute cursor-ew-resize rounded-full border border-accent bg-card" style={{ width: `${handleSize / zoom}px`, height: `${handleSize / zoom}px`, right: `0`, top: `50%`, transform: 'translate(50%, -50%)' }} onMouseDown={(e) => handleMouseDown(e, 'resize-r', sprite.id)} />
-                    {/* Pivot */}
-                    <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize/zoom}px`, height: `${pivotSize/zoom}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2/zoom}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2/zoom}px)` }}/>
                   </>
                 )}
+                {/* Pivot */}
+                 {selectedSpriteId === sprite.id && <div className="pointer-events-none absolute rounded-full bg-destructive" style={{ width: `${pivotSize/zoom}px`, height: `${pivotSize/zoom}px`, left: `calc(${sprite.pivot.x}px - ${pivotSize/2/zoom}px)`, top: `calc(${sprite.pivot.y}px - ${pivotSize/2/zoom}px)` }}/>}
               </div>
             ))}
           </div>

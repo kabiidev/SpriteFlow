@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Pen } from 'lucide-react';
+import { Pen, Lock, Unlock } from 'lucide-react';
 import type { Sprite, Rect } from './types';
 import { Button } from '../ui/button';
 import { Crosshair, Image as ImageIcon } from 'lucide-react';
@@ -84,6 +84,8 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     onSetPivot(selectedSprite.id, preset);
   };
 
+  const isLocked = selectedSprite.locked;
+
   return (
     <Card className="h-full w-full rounded-none border-t-0 border-r-0 border-l flex flex-col">
        <CardHeader>
@@ -96,11 +98,32 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
         <CardContent className="grid gap-6">
           <div className="space-y-2">
             <Label htmlFor="sprite-name">Name</Label>
-            <Input 
-              id="sprite-name" 
-              value={selectedSprite.name} 
-              onChange={(e) => onUpdateSprite(selectedSprite.id, { name: e.target.value })}
-            />
+             <div className="relative">
+              <Input 
+                id="sprite-name" 
+                value={selectedSprite.name} 
+                onChange={(e) => onUpdateSprite(selectedSprite.id, { name: e.target.value })}
+                disabled={isLocked}
+                className={isLocked ? 'pr-10' : ''}
+              />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                     <Button 
+                       variant="ghost" 
+                       size="icon" 
+                       className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                       onClick={() => onUpdateSprite(selectedSprite.id, { locked: !isLocked })}
+                     >
+                       {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                     </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{isLocked ? "Unlock" : "Lock"} Sprite</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </div>
           
           <Separator />
@@ -110,19 +133,19 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
               <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                       <Label htmlFor="pos-x">X</Label>
-                      <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x)} onChange={e => handleRectChange('x', e.target.value)} />
+                      <Input id="pos-x" type="number" value={Math.round(selectedSprite.rect.x)} onChange={e => handleRectChange('x', e.target.value)} disabled={isLocked} />
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="pos-y">Y</Label>
-                      <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y)} onChange={e => handleRectChange('y', e.target.value)} />
+                      <Input id="pos-y" type="number" value={Math.round(selectedSprite.rect.y)} onChange={e => handleRectChange('y', e.target.value)} disabled={isLocked} />
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="width">Width</Label>
-                      <Input id="width" type="number" value={Math.round(selectedSprite.rect.width)} onChange={e => handleRectChange('width', e.target.value)} min="1" />
+                      <Input id="width" type="number" value={Math.round(selectedSprite.rect.width)} onChange={e => handleRectChange('width', e.target.value)} min="1" disabled={isLocked} />
                   </div>
                   <div className="space-y-2">
                       <Label htmlFor="height">Height</Label>
-                      <Input id="height" type="number" value={Math.round(selectedSprite.rect.height)} onChange={e => handleRectChange('height', e.target.value)} min="1" />
+                      <Input id="height" type="number" value={Math.round(selectedSprite.rect.height)} onChange={e => handleRectChange('height', e.target.value)} min="1" disabled={isLocked} />
                   </div>
               </div>
           </div>
@@ -139,7 +162,7 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
                           {pivotPresets.map(({ preset, label }) => (
                           <Tooltip key={preset}>
                               <TooltipTrigger asChild>
-                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setPivotWithPreset(preset)}>
+                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setPivotWithPreset(preset)} disabled={isLocked}>
                                   <div className="h-3 w-3 rounded-full bg-primary/50" />
                               </Button>
                               </TooltipTrigger>
@@ -154,11 +177,11 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
                       <div className="grid grid-cols-2 gap-4 mt-1">
                           <div className="space-y-2">
                               <Label htmlFor="pivot-x" className="text-sm">Pivot X</Label>
-                              <Input id="pivot-x" type="number" value={selectedSprite.pivot.x.toFixed(2)} onChange={e => handlePivotChange('x', e.target.value)} step="0.5" />
+                              <Input id="pivot-x" type="number" value={selectedSprite.pivot.x.toFixed(2)} onChange={e => handlePivotChange('x', e.target.value)} step="0.5" disabled={isLocked} />
                           </div>
                           <div className="space-y-2">
                               <Label htmlFor="pivot-y" className="text-sm">Pivot Y</Label>
-                              <Input id="pivot-y" type="number" value={selectedSprite.pivot.y.toFixed(2)} onChange={e => handlePivotChange('y', e.target.value)} step="0.5" />
+                              <Input id="pivot-y" type="number" value={selectedSprite.pivot.y.toFixed(2)} onChange={e => handlePivotChange('y', e.target.value)} step="0.5" disabled={isLocked} />
                           </div>
                       </div>
                   </div>
@@ -169,5 +192,3 @@ export function PropertiesPanel({ selectedSprite, onUpdateSprite, onUpdateSprite
     </Card>
   );
 }
-
-    

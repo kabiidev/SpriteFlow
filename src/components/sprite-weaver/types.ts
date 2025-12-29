@@ -10,6 +10,7 @@ export type Sprite = {
   name: string;
   rect: Rect;
   pivot: { x: number; y: number };
+  locked: boolean;
 };
 
 export type TextureFilter = 'point' | 'bilinear';

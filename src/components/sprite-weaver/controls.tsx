@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   Accordion,
   AccordionContent,
@@ -9,12 +9,11 @@ import {
 } from '@/components/ui/accordion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon } from 'lucide-react';
+import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon, Lock, Unlock } from 'lucide-react';
 import type { Sprite } from './types';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
@@ -26,6 +25,7 @@ interface ControlsPanelProps {
   onSelectSprite: (id: string) => void;
   onDeleteSprite: (id: string) => void;
   onDuplicateSprite: (id: string) => void;
+  onUpdateSprite: (id: string, updates: Partial<Sprite>) => void;
   imageLoaded: boolean;
   selectedForExport: Set<string>;
   onSetSelectedForExport: (value: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
@@ -40,6 +40,7 @@ export function ControlsPanel({
   onSelectSprite,
   onDeleteSprite,
   onDuplicateSprite,
+  onUpdateSprite,
   imageLoaded,
   selectedForExport,
   onSetSelectedForExport,
@@ -144,6 +145,14 @@ export function ControlsPanel({
                         <span className="flex-1 truncate">{sprite.name}</span>
                         <div className="flex items-center gap-1">
                           <TooltipProvider>
+                             <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onUpdateSprite(sprite.id, { locked: !sprite.locked }); }}>
+                                  {sprite.locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>{sprite.locked ? "Unlock" : "Lock"} Sprite</p></TooltipContent>
+                            </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onDuplicateSprite(sprite.id); }}>
