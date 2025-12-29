@@ -426,7 +426,7 @@ export function Workspace({
               )}
             >
               <div className="text-center">
-                  <img src="/logo.png" alt="Sprite Weaver Logo" className="mx-auto h-32 w-32" />
+                  <img src="/logo.png" alt="Sprite Weaver Logo" className="mx-auto h-48 w-48" />
                   <h3 className="mt-4 text-lg font-semibold text-foreground">
                     Drag and drop your spritesheet here
                   </h3>
