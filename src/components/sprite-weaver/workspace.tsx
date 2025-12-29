@@ -461,7 +461,7 @@ export function Workspace({
                       activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
-                      "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" // alpha to grayscale
+                      "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
                     } />
                 </filter>
                  {/* SVG pattern for the pixel grid. */}
@@ -569,13 +569,10 @@ export function Workspace({
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
                  <div
-                  className="absolute inset-0 transition-colors"
+                  className="absolute inset-0 transition-colors group-hover:bg-[var(--hover-color)]"
                   style={{ 
-                    backgroundColor: sprite.locked 
-                      ? 'var(--hover-color, transparent)' 
-                      : 'var(--hover-color, transparent)',
                     '--hover-color': sprite.locked ? lockedHoverColor : unlockedHoverColor 
-                  }}
+                  } as React.CSSProperties}
                 />
                 {/* Resize handles and pivot point for the selected sprite */}
                 {selectedSpriteId === sprite.id && !sprite.locked && (
