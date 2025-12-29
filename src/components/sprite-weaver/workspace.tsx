@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ZoomIn, Move, MousePointer } from 'lucide-react';
+import { ZoomIn, Move, MousePointer, UploadCloud } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -23,6 +23,8 @@ interface WorkspaceProps {
   activeChannel: Channel;
   onSetChannel: (channel: Channel) => void;
   accordionValue: string[];
+  onImageImport: (event: React.DragEvent<HTMLDivElement>) => void;
+  onBrowseClick: () => void;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
@@ -36,7 +38,7 @@ export function Workspace({
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
-  accordionValue
+  onImageImport, onBrowseClick
 }: WorkspaceProps) {
   // Ref to the main container div, used to calculate dimensions for centering/panning.
   const containerRef = useRef<HTMLDivElement>(null);
@@ -44,6 +46,7 @@ export function Workspace({
   // State for the workspace view transformations.
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
 
   // State for drag operations (moving, resizing, panning, creating).
   const [dragInfo, setDragInfo] = useState<{ 
@@ -296,6 +299,29 @@ export function Workspace({
     setPan({ x: newPanX, y: newPanY });
   };
 
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOver(false);
+    if (!image) { // Only allow drop if no image is loaded
+      onImageImport(e);
+    }
+  };
+
+
   // Effect to add and remove global mouse event listeners for drag operations.
   useEffect(() => {
     const handleMouseMoveEvent = (e: MouseEvent) => handleMouseMove(e);
@@ -362,11 +388,15 @@ export function Workspace({
       style={{ cursor: getCursor() }}
       onWheel={handleWheel}
       onMouseDown={(e) => { 
+        if (!image) return;
         // Middle mouse button or pan tool for panning.
         if ((activeTool === 'pan' && e.button === 0) || e.button === 1) handleMouseDown(e, 'pan');
         // Left mouse button for select tool.
         if (activeTool === 'select' && e.button === 0) handleMouseDown(e, 'move');
        }}
+       onDragOver={handleDragOver}
+       onDragLeave={handleDragLeave}
+       onDrop={handleDrop}
     >
       {/* Layer 0: Checkered background */}
       <div className="absolute inset-0" style={{
@@ -376,17 +406,38 @@ export function Workspace({
         }}>
       </div>
 
-      {/* Welcome message when no image is loaded */}
+      {/* Welcome message / Drop Zone when no image is loaded */}
       {!image && (
-        <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-            <h2 className="text-2xl font-semibold">Welcome to Sprite Weaver</h2>
-            <p className="max-w-md text-muted-foreground">Import a sprite sheet to begin. Use your mouse wheel to zoom, and hold spacebar or middle-click then drag to pan the workspace.</p>
+        <div className="flex h-full flex-col items-center justify-center p-8">
+            <div 
+              onClick={onBrowseClick}
+              className={cn(
+                "flex flex-col items-center justify-center w-full h-full rounded-lg border-2 border-dashed border-muted-foreground/30 transition-colors cursor-pointer hover:bg-muted/50 hover:border-accent",
+                isDraggingOver && "border-accent bg-accent/20"
+              )}
+            >
+              <div className="text-center">
+                  <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <h3 className="mt-4 text-lg font-semibold text-foreground">
+                    Drag and drop your spritesheet here
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    or <span className="text-accent font-medium">click to browse</span>
+                  </p>
+                  <p className="mt-4 text-xs text-muted-foreground/80">
+                    Supports PNG and JPG files
+                  </p>
+              </div>
+            </div>
         </div>
       )}
 
       {/* Main canvas area, transformed by pan and zoom */}
       <div
-        className="absolute"
+        className={cn(
+            "absolute",
+            !image && 'opacity-0 pointer-events-none' // Hide if no image
+        )}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',

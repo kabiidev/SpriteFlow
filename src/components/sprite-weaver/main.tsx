@@ -5,7 +5,7 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel, SliceType, SliceConfig } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, downloadBlob } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
@@ -77,63 +77,85 @@ export default function SpriteWeaverMain() {
       const newRect = { ...sprite.rect, ...rectUpdates };
 
       // Ensure minimum dimensions
-      if (newRect.width < 1) newRect.width = 1;
-      if (newRect.height < 1) newRect.height = 1;
-
+      if ('width' in newRect && newRect.width < 1) newRect.width = 1;
+      if ('height' in newRect && newRect.height < 1) newRect.height = 1;
+      
       // Clamp position within image boundaries
       if (imageSize.width > 0) {
-        if (newRect.x < 0) newRect.x = 0;
-        if (newRect.y < 0) newRect.y = 0;
-        if (newRect.x + newRect.width > imageSize.width) {
-            newRect.x = imageSize.width - newRect.width;
-        }
-        if (newRect.y + newRect.height > imageSize.height) {
-            newRect.y = imageSize.height - newRect.height;
-        }
+          if ('x' in newRect && newRect.x < 0) newRect.x = 0;
+          if ('y' in newRect && newRect.y < 0) newRect.y = 0;
+          if ('x' in newRect && 'width' in newRect && newRect.x + newRect.width > imageSize.width) {
+              newRect.x = imageSize.width - newRect.width;
+          }
+          if ('y' in newRect && 'height' in newRect && newRect.y + newRect.height > imageSize.height) {
+              newRect.y = imageSize.height - newRect.height;
+          }
       }
 
-      return { ...sprite, rect: newRect };
+      return { ...sprite, rect: { ...sprite.rect, ...newRect } };
     }));
   }, [imageSize]);
+
+
+  const processImageFile = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+        toast({
+            variant: 'destructive',
+            title: 'Import Failed',
+            description: 'Please select a valid image file (PNG, JPG).',
+        });
+        return;
+    }
+
+    setImageInfo({ name: file.name, size: file.size, width: 0, height: 0 });
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        setImageSize({ width: img.width, height: img.height });
+        setImageInfo(info => info ? { ...info, width: img.width, height: img.height } : null);
+        setImage(e.target?.result as string);
+        imageRef.current = img;
+
+        setSprites([]);
+        setSelectedSpriteId(null);
+        setSelectedForExport(new Set());
+
+        if (!accordionValue.includes('sprites')) {
+            setAccordionValue(v => ['sprites', ...v]);
+        }
+        toast({
+          title: "Sprite sheet loaded",
+          description: `${file.name} (${img.width}x${img.height}px)`,
+        });
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
 
   /**
    * Handles the import of a new spritesheet image.
    */
-  const handleImageImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImageImport = (event: React.ChangeEvent<HTMLInputElement> | React.DragEvent<HTMLDivElement>) => {
+    let file: File | null = null;
+    if ('dataTransfer' in event) { // Drag event
+      if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+        file = event.dataTransfer.files[0];
+        event.dataTransfer.clearData();
+      }
+    } else { // File input event
+      if (event.target.files && event.target.files.length > 0) {
+        file = event.target.files[0];
+      }
+    }
+
     if (file) {
-      setImageInfo({ name: file.name, size: file.size, width: 0, height: 0 });
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          // Set image state
-          setImageSize({ width: img.width, height: img.height });
-          setImageInfo(info => info ? {...info, width: img.width, height: img.height} : null);
-          setImage(e.target?.result as string);
-          imageRef.current = img;
-
-          // Reset sprite state
-          setSprites([]);
-          setSelectedSpriteId(null);
-          setSelectedForExport(new Set());
-
-          // Reset UI state
-          if (!accordionValue.includes('slicing')) {
-            setAccordionValue(v => [...v, 'slicing']);
-          }
-          toast({
-            title: "Sprite sheet loaded",
-            description: `${file.name} (${img.width}x${img.height}px)`,
-          });
-        };
-        img.src = e.target?.result as string;
-      };
-      reader.readAsDataURL(file);
+      processImageFile(file);
     }
      // Reset the input value to allow re-importing the same file
-    if (event.target) {
-      event.target.value = '';
+    if ('target' in event && event.target) {
+      (event.target as HTMLInputElement).value = '';
     }
   };
   
@@ -335,7 +357,7 @@ export default function SpriteWeaverMain() {
     }
      // Reset the input value to allow re-importing the same file
      if (event.target) {
-        event.target.value = '';
+        (event.target as HTMLInputElement).value = '';
       }
   };
 
@@ -420,6 +442,8 @@ export default function SpriteWeaverMain() {
             activeChannel={activeChannel}
             onSetChannel={setActiveChannel}
             accordionValue={accordionValue}
+            onImageImport={handleImageImport}
+            onBrowseClick={() => imageImportInputRef.current?.click()}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />
