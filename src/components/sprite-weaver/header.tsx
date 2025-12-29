@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { type EditorSettings, type TextureFilter } from './types';
+import { type EditorSettings, type TextureFilter, type WorkspaceBackground } from './types';
 import { Switch } from '../ui/switch';
 import {
   Menubar,
@@ -36,6 +36,7 @@ import { useTheme } from 'next-themes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Separator } from '../ui/separator';
 
 interface SpriteWeaverHeaderProps {
   onImageImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -131,59 +132,97 @@ export function SpriteWeaverHeader({
               <SheetTitle>Settings</SheetTitle>
             </SheetHeader>
             <div className="grid gap-6 py-6">
-              <div className="flex items-center justify-between">
-                <Label>Show Pixel Grid</Label>
-                <Switch 
-                  checked={editorSettings.showGrid}
-                  onCheckedChange={(checked) => onSettingsChange({ showGrid: checked })}
-                />
-              </div>
               <div className="grid gap-4">
-                  <Label>Texture Filtering</Label>
-                  <RadioGroup 
-                    value={editorSettings.textureFilter} 
-                    onValueChange={(value) => onSettingsChange({ textureFilter: value as TextureFilter })}
-                  >
-                      <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="point" id="r1" />
-                          <Label htmlFor="r1">Point (Pixelated)</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="bilinear" id="r2" />
-                          <Label htmlFor="r2">Bilinear (Smooth)</Label>
-                      </div>
-                  </RadioGroup>
+                <Label className="text-sm font-medium">Appearance</Label>
+                <div className="grid gap-4">
+                    <Label className="text-xs text-muted-foreground">Theme</Label>
+                    <TooltipProvider>
+                      <ToggleGroup type="single" value={theme} onValueChange={(value) => value && setTheme(value)} className="grid grid-cols-3 gap-2">
+                          <Tooltip>
+                              <TooltipTrigger asChild>
+                                  <ToggleGroupItem value="light" aria-label="Light theme">
+                                      <Sun className="h-5 w-5" />
+                                  </ToggleGroupItem>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Light</p></TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                              <TooltipTrigger asChild>
+                                  <ToggleGroupItem value="dark" aria-label="Dark theme">
+                                      <Moon className="h-5 w-5" />
+                                  </ToggleGroupItem>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Dark</p></TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                              <TooltipTrigger asChild>
+                                  <ToggleGroupItem value="system" aria-label="System theme">
+                                      <Laptop className="h-5 w-5" />
+                                  </ToggleGroupItem>
+                              </TooltipTrigger>
+                              <TooltipContent><p>System</p></TooltipContent>
+                          </Tooltip>
+                      </ToggleGroup>
+                    </TooltipProvider>
+                </div>
               </div>
+              <Separator />
               <div className="grid gap-4">
-                  <Label>Theme</Label>
-                  <TooltipProvider>
-                    <ToggleGroup type="single" value={theme} onValueChange={(value) => value && setTheme(value)} className="grid grid-cols-3 gap-2">
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <ToggleGroupItem value="light" aria-label="Light theme">
-                                    <Sun className="h-5 w-5" />
-                                </ToggleGroupItem>
-                            </TooltipTrigger>
-                            <TooltipContent><p>Light</p></TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <ToggleGroupItem value="dark" aria-label="Dark theme">
-                                    <Moon className="h-5 w-5" />
-                                </ToggleGroupItem>
-                            </TooltipTrigger>
-                            <TooltipContent><p>Dark</p></TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <ToggleGroupItem value="system" aria-label="System theme">
-                                    <Laptop className="h-5 w-5" />
-                                </ToggleGroupItem>
-                            </TooltipTrigger>
-                            <TooltipContent><p>System</p></TooltipContent>
-                        </Tooltip>
-                    </ToggleGroup>
-                  </TooltipProvider>
+                <Label className="text-sm font-medium">Editor</Label>
+                <div className="flex items-center justify-between">
+                  <Label className='text-xs text-muted-foreground'>Show Pixel Grid</Label>
+                  <Switch 
+                    checked={editorSettings.showGrid}
+                    onCheckedChange={(checked) => onSettingsChange({ showGrid: checked })}
+                  />
+                </div>
+                <div className="grid gap-4">
+                    <Label className="text-xs text-muted-foreground">Texture Filtering</Label>
+                    <RadioGroup 
+                      value={editorSettings.textureFilter} 
+                      onValueChange={(value) => onSettingsChange({ textureFilter: value as TextureFilter })}
+                      className="text-sm"
+                    >
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="point" id="r1" />
+                            <Label htmlFor="r1" className="font-normal">Point (Pixelated)</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="bilinear" id="r2" />
+                            <Label htmlFor="r2" className="font-normal">Bilinear (Smooth)</Label>
+                        </div>
+                    </RadioGroup>
+                </div>
+                 <div className="grid gap-4">
+                    <Label className="text-xs text-muted-foreground">Image Background</Label>
+                    <RadioGroup 
+                      value={editorSettings.workspaceBackground} 
+                      onValueChange={(value) => onSettingsChange({ workspaceBackground: value as WorkspaceBackground })}
+                      className="text-sm"
+                    >
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="transparent" id="bg-transparent" />
+                            <Label htmlFor="bg-transparent" className="font-normal flex items-center gap-2">
+                              <div className="h-4 w-4 rounded-sm checkerboard border"/>
+                              Transparent
+                            </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="white" id="bg-white" />
+                            <Label htmlFor="bg-white" className="font-normal flex items-center gap-2">
+                              <div className="h-4 w-4 rounded-sm bg-white border"/>
+                              White
+                            </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="black" id="bg-black" />
+                            <Label htmlFor="bg-black" className="font-normal flex items-center gap-2">
+                              <div className="h-4 w-4 rounded-sm bg-black border"/>
+                              Black
+                            </Label>
+                        </div>
+                    </RadioGroup>
+                </div>
               </div>
             </div>
           </SheetContent>

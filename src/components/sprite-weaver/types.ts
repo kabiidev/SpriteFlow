@@ -14,10 +14,12 @@ export type Sprite = {
 };
 
 export type TextureFilter = 'point' | 'bilinear';
+export type WorkspaceBackground = 'transparent' | 'white' | 'black';
 
 export type EditorSettings = {
   textureFilter: TextureFilter;
   showGrid: boolean;
+  workspaceBackground: WorkspaceBackground;
 };
 
 export type Tool = 'select' | 'pan';

@@ -56,7 +56,7 @@ export function Workspace({
 
   const [isDraggingOver, setIsDraggingOver] = React.useState(false);
 
-  const { textureFilter, showGrid } = editorSettings;
+  const { textureFilter, showGrid, workspaceBackground } = editorSettings;
 
   /**
    * Centers and fits the image within the workspace view.
@@ -483,9 +483,13 @@ export function Workspace({
             
             {/* Layer 0: The image background (checkered for transparency) */}
             <div
-              className="absolute top-0 left-0 checkerboard"
-              style={{ width: imageSize.width, height: imageSize.height }}
-            />
+                className={cn("absolute top-0 left-0", {
+                  "checkerboard": workspaceBackground === 'transparent',
+                  "bg-white": workspaceBackground === 'white',
+                  "bg-black": workspaceBackground === 'black',
+                })}
+                style={{ width: imageSize.width, height: imageSize.height }}
+              />
             
             {/* Layer 1: The spritesheet image */}
             <div

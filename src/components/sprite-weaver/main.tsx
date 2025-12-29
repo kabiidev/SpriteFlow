@@ -47,6 +47,7 @@ export default function SpriteWeaverMain() {
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
     textureFilter: 'point',
     showGrid: false,
+    workspaceBackground: 'transparent',
   });
 
   // State for the currently active tool in the workspace
