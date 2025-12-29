@@ -31,12 +31,11 @@ import {
   MenubarSeparator,
   MenubarShortcut,
   MenubarTrigger,
-  MenubarSub,
-  MenubarSubTrigger,
-  MenubarSubContent,
 } from "@/components/ui/menubar";
 import { useTheme } from 'next-themes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 interface SpriteWeaverHeaderProps {
   onImageImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -72,7 +71,7 @@ export function SpriteWeaverHeader({
   onSettingsChange,
   imageLoaded
 }: SpriteWeaverHeaderProps) {
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [helpOpen, setHelpOpen] = React.useState(false);
 
   return (
@@ -156,25 +155,34 @@ export function SpriteWeaverHeader({
               </div>
               <div className="grid gap-4">
                   <Label>Theme</Label>
-                    <Menubar className='border-none shadow-none p-0 h-auto bg-transparent'>
-                        <MenubarMenu>
-                            <MenubarTrigger className='border w-full'>Select Theme</MenubarTrigger>
-                            <MenubarContent>
-                                <MenubarItem onClick={() => setTheme("light")}>
-                                    <Sun className="mr-2 h-4 w-4" />
-                                    <span>Light</span>
-                                </MenubarItem>
-                                <MenubarItem onClick={() => setTheme("dark")}>
-                                    <Moon className="mr-2 h-4 w-4" />
-                                    <span>Dark</span>
-                                </MenubarItem>
-                                <MenubarItem onClick={() => setTheme("system")}>
-                                    <Laptop className="mr-2 h-4 w-4" />
-                                    <span>System</span>
-                                </MenubarItem>
-                            </MenubarContent>
-                        </MenubarMenu>
-                    </Menubar>
+                  <TooltipProvider>
+                    <ToggleGroup type="single" value={theme} onValueChange={(value) => value && setTheme(value)} className="grid grid-cols-3 gap-2">
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <ToggleGroupItem value="light" aria-label="Light theme">
+                                    <Sun className="h-5 w-5" />
+                                </ToggleGroupItem>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Light</p></TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <ToggleGroupItem value="dark" aria-label="Dark theme">
+                                    <Moon className="h-5 w-5" />
+                                </ToggleGroupItem>
+                            </TooltipTrigger>
+                            <TooltipContent><p>Dark</p></TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <ToggleGroupItem value="system" aria-label="System theme">
+                                    <Laptop className="h-5 w-5" />
+                                </ToggleGroupItem>
+                            </TooltipTrigger>
+                            <TooltipContent><p>System</p></TooltipContent>
+                        </Tooltip>
+                    </ToggleGroup>
+                  </TooltipProvider>
               </div>
             </div>
           </SheetContent>
