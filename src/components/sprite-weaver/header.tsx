@@ -20,6 +20,7 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { type EditorSettings, type TextureFilter, type WorkspaceBackground } from './types';
 import { Switch } from '../ui/switch';
@@ -222,6 +223,45 @@ export function SpriteWeaverHeader({
                             </Label>
                         </div>
                     </RadioGroup>
+                </div>
+                <div className="grid gap-4">
+                  <Label className="text-xs text-muted-foreground">Hover Colors</Label>
+                  <div className='flex items-center justify-between'>
+                    <Label htmlFor="unlocked-hover-color" className='text-xs font-normal'>Unlocked</Label>
+                    <div className='relative'>
+                      <Input 
+                        id="unlocked-hover-color" 
+                        type="text" 
+                        className="w-32 h-8 pr-10" 
+                        value={editorSettings.unlockedHoverColor}
+                        onChange={(e) => onSettingsChange({ unlockedHoverColor: e.target.value })}
+                      />
+                      <Input 
+                        type="color" 
+                        className="absolute top-1 right-1 h-6 w-8 p-0 border-none bg-transparent cursor-pointer"
+                        value={editorSettings.unlockedHoverColor.slice(0, 7)}
+                        onChange={(e) => onSettingsChange({ unlockedHoverColor: e.target.value + editorSettings.unlockedHoverColor.slice(7) })}
+                      />
+                    </div>
+                  </div>
+                  <div className='flex items-center justify-between'>
+                    <Label htmlFor="locked-hover-color" className='text-xs font-normal'>Locked</Label>
+                    <div className='relative'>
+                      <Input 
+                        id="locked-hover-color" 
+                        type="text" 
+                        className="w-32 h-8 pr-10" 
+                        value={editorSettings.lockedHoverColor}
+                        onChange={(e) => onSettingsChange({ lockedHoverColor: e.target.value })}
+                      />
+                      <Input 
+                        type="color" 
+                        className="absolute top-1 right-1 h-6 w-8 p-0 border-none bg-transparent cursor-pointer"
+                        value={editorSettings.lockedHoverColor.slice(0, 7)}
+                        onChange={(e) => onSettingsChange({ lockedHoverColor: e.target.value + editorSettings.lockedHoverColor.slice(7) })}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

@@ -48,6 +48,8 @@ export default function SpriteWeaverMain() {
     textureFilter: 'point',
     showGrid: false,
     workspaceBackground: 'transparent',
+    unlockedHoverColor: '#00FF0033',
+    lockedHoverColor: '#FF000033',
   });
 
   // State for the currently active tool in the workspace

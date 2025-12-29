@@ -56,7 +56,7 @@ export function Workspace({
 
   const [isDraggingOver, setIsDraggingOver] = React.useState(false);
 
-  const { textureFilter, showGrid, workspaceBackground } = editorSettings;
+  const { textureFilter, showGrid, workspaceBackground, unlockedHoverColor, lockedHoverColor } = editorSettings;
 
   /**
    * Centers and fits the image within the workspace view.
@@ -556,9 +556,8 @@ export function Workspace({
             {sprites.map(sprite => (
               <div
                 key={sprite.id}
-                className={cn("absolute select-none", 
+                className={cn("absolute select-none group", 
                   activeTool === 'select' && !sprite.locked && "cursor-move",
-                  !sprite.locked && "hover:bg-black/20"
                 )}
                 style={{
                   left: sprite.rect.x,
@@ -569,6 +568,15 @@ export function Workspace({
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
               >
+                 <div
+                  className="absolute inset-0 transition-colors"
+                  style={{ 
+                    backgroundColor: sprite.locked 
+                      ? 'var(--hover-color, transparent)' 
+                      : 'var(--hover-color, transparent)',
+                    '--hover-color': sprite.locked ? lockedHoverColor : unlockedHoverColor 
+                  }}
+                />
                 {/* Resize handles and pivot point for the selected sprite */}
                 {selectedSpriteId === sprite.id && !sprite.locked && (
                   <>

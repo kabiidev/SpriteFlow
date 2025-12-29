@@ -20,6 +20,8 @@ export type EditorSettings = {
   textureFilter: TextureFilter;
   showGrid: boolean;
   workspaceBackground: WorkspaceBackground;
+  unlockedHoverColor: string;
+  lockedHoverColor: string;
 };
 
 export type Tool = 'select' | 'pan';
