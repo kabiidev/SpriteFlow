@@ -484,6 +484,12 @@ export function Workspace({
                   </pattern>
               </defs>
             </svg>
+
+             {/* Layer 0.5: Solid background for the image */}
+            <div
+              className="absolute top-0 left-0 bg-black"
+              style={{ width: imageSize.width, height: imageSize.height }}
+            />
             
             {/* Layer 1: The spritesheet image */}
             <div
@@ -650,3 +656,5 @@ export function Workspace({
     </div>
   );
 }
+
+    
