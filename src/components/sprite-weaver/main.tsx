@@ -436,6 +436,7 @@ export default function SpriteWeaverMain() {
             onUpdateSpriteRect={updateSpriteRect}
             onAddSprite={handleAddSprite}
             editorSettings={editorSettings}
+            viewState={viewState}
             onViewStateChange={setViewState}
             activeTool={activeTool}
             onSetTool={setActiveTool}

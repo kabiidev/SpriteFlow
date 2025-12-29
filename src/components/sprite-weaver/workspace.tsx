@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ZoomIn, Move, MousePointer, UploadCloud } from 'lucide-react';
+import { ZoomIn, ZoomOut, Move, MousePointer, UploadCloud, Minus, Plus } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -17,6 +17,7 @@ interface WorkspaceProps {
   onUpdateSpriteRect: (id: string, rect: Partial<Rect>) => void;
   onAddSprite: (rect: Rect) => string;
   editorSettings: EditorSettings;
+  viewState: { zoom: number; pan: { x: number; y: number } };
   onViewStateChange: (state: { zoom: number; pan: { x: number; y: number } }) => void;
   activeTool: Tool;
   onSetTool: (tool: Tool) => void;
@@ -37,17 +38,14 @@ type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' |
 export function Workspace({ 
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
-  onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
+  viewState, onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
   onImageImport, onBrowseClick
 }: WorkspaceProps) {
   // Ref to the main container div, used to calculate dimensions for centering/panning.
   const containerRef = useRef<HTMLDivElement>(null);
   
-  // State for the workspace view transformations.
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isDraggingOver, setIsDraggingOver] = useState(false);
-
+  const { zoom, pan } = viewState;
+  
   // State for drag operations (moving, resizing, panning, creating).
   const [dragInfo, setDragInfo] = useState<{ 
     action: DragAction; 
@@ -57,12 +55,9 @@ export function Workspace({
     newRect?: Rect 
   } | null>(null);
 
-  const { textureFilter, showGrid } = editorSettings;
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
 
-  // Propagate view state changes to the parent component.
-  useEffect(() => {
-    onViewStateChange({ zoom, pan });
-  }, [zoom, pan, onViewStateChange]);
+  const { textureFilter, showGrid } = editorSettings;
 
   /**
    * Centers and fits the image within the workspace view.
@@ -74,12 +69,15 @@ export function Workspace({
     const zoomX = containerWidth / imageSize.width * 0.9;
     const zoomY = containerHeight / imageSize.height * 0.9;
     const newZoom = Math.min(zoomX, zoomY, 1);
-    setZoom(newZoom);
-    setPan({
-      x: (containerWidth - imageSize.width * newZoom) / 2,
-      y: (containerHeight - imageSize.height * newZoom) / 2,
+
+    onViewStateChange({
+        zoom: newZoom,
+        pan: {
+            x: (containerWidth - imageSize.width * newZoom) / 2,
+            y: (containerHeight - imageSize.height * newZoom) / 2,
+        }
     });
-  }, [imageSize]);
+  }, [imageSize, onViewStateChange]);
 
   // Effect to center the image whenever a new one is loaded.
   useEffect(() => {
@@ -99,6 +97,22 @@ export function Workspace({
     const y = (e.clientY - rect.top - pan.y) / zoom;
     return { x, y };
   }, [pan, zoom]);
+
+  const handleZoom = (direction: 'in' | 'out') => {
+    const scaleAmount = direction === 'in' ? 1.2 : 1 / 1.2;
+    const newZoom = Math.max(0.1, Math.min(20, zoom * scaleAmount));
+    
+    if (containerRef.current) {
+        const { width: containerWidth, height: containerHeight } = containerRef.current.getBoundingClientRect();
+        const mouseX = containerWidth / 2;
+        const mouseY = containerHeight / 2;
+
+        const newPanX = mouseX - ((mouseX - pan.x) / zoom) * newZoom;
+        const newPanY = mouseY - ((mouseY - pan.y) / zoom) * newZoom;
+
+        onViewStateChange({ zoom: newZoom, pan: {x: newPanX, y: newPanY }});
+    }
+  };
 
 
   /**
@@ -155,7 +169,7 @@ export function Workspace({
     if (dragInfo.action === 'pan') {
        const dx = e.clientX - dragInfo.startMouse.x;
        const dy = e.clientY - dragInfo.startMouse.y;
-       setPan(prev => ({x: prev.x + dx, y: prev.y + dy}));
+       onViewStateChange({ zoom, pan: {x: pan.x + dx, y: pan.y + dy }});
        setDragInfo(prev => prev ? { ...prev, startMouse: { x: e.clientX, y: e.clientY } } : null);
        return;
     }
@@ -258,7 +272,7 @@ export function Workspace({
       width: Math.round(finalRect.width),
       height: Math.round(finalRect.height),
     });
-  }, [dragInfo, onUpdateSpriteRect, imageSize, getMousePosOnCanvas]);
+  }, [dragInfo, onUpdateSpriteRect, imageSize, getMousePosOnCanvas, onViewStateChange, pan, zoom]);
 
   /**
    * Handles the mouse up event to finalize a drag action.
@@ -295,8 +309,7 @@ export function Workspace({
     const newPanX = mouseX - ((mouseX - pan.x) / zoom) * newZoom;
     const newPanY = mouseY - ((mouseY - pan.y) / zoom) * newZoom;
   
-    setZoom(newZoom);
-    setPan({ x: newPanX, y: newPanY });
+    onViewStateChange({ zoom: newZoom, pan: { x: newPanX, y: newPanY } });
   };
 
 
@@ -441,6 +454,7 @@ export function Workspace({
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',
+          willChange: 'transform'
         }}
       >
         {image && (
@@ -598,6 +612,35 @@ export function Workspace({
                     <TooltipContent><p>Pan Tool (H or Space)</p></TooltipContent>
                 </Tooltip>
             </ToggleGroup>
+
+            {/* Zoom Controls */}
+            <div className='flex items-center gap-1 bg-card rounded-lg border p-1'>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoom('out')} disabled={!image}>
+                            <Minus className="h-4 w-4" />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Zoom Out</p></TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 w-16 text-xs" onClick={centerAndFit} disabled={!image}>
+                           {Math.round(zoom * 100)}%
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Reset Zoom</p></TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoom('in')} disabled={!image}>
+                            <Plus className="h-4 w-4" />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>Zoom In</p></TooltipContent>
+                </Tooltip>
+            </div>
+
             {/* Channel Selector */}
             <ToggleGroup type="single" value={activeChannel} onValueChange={(value: Channel) => value && onSetChannel(value)} className="bg-card rounded-lg border p-1 text-xs font-semibold">
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="rgba">RGBA</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Show all channels</p></TooltipContent></Tooltip>
@@ -606,16 +649,6 @@ export function Workspace({
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="b" className="text-blue-500 hover:text-blue-500">B</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Blue channel</p></TooltipContent></Tooltip>
                 <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="a">A</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Alpha channel</p></TooltipContent></Tooltip>
             </ToggleGroup>
-        </div>
-        {/* Zoom Controls */}
-        <div className="absolute bottom-2 right-2 flex flex-col items-center gap-1">
-          <Button variant="outline" size="icon" onClick={centerAndFit} className="h-8 w-8 bg-card"><ZoomIn className="h-4 w-4" /></Button>
-          <div className="w-20">
-             <input type="range" min="0.1" max="20" step="0.1" value={zoom} 
-              onChange={(e) => setZoom(parseFloat(e.target.value))}
-              className="w-full h-1 bg-muted rounded-lg appearance-none cursor-pointer"
-             />
-          </div>
         </div>
       </TooltipProvider>
     </div>
