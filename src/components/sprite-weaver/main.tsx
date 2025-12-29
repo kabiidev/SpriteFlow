@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
@@ -41,7 +41,7 @@ export default function SpriteWeaverMain() {
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
   // State for UI elements like accordions
-  const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
+  const [accordionValue, setAccordionValue] = useState(['sprites']);
   
   // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
@@ -231,7 +231,7 @@ export default function SpriteWeaverMain() {
   /**
    * Exports the selected sprites as individual PNGs or a ZIP file.
    */
-  const handleExportSprites = () => {
+  const handleExportSprites = useCallback(() => {
     if (!imageRef.current) {
       toast({
         variant: 'destructive',
@@ -254,12 +254,12 @@ export default function SpriteWeaverMain() {
 
     exportSprites(imageRef.current, spritesToExport);
     toast({ title: 'Exporting Sprites', description: 'Your sprites are being downloaded.' });
-  };
+  }, [sprites, selectedForExport, toast]);
 
   /**
    * Exports sprite metadata to a JSON file.
    */
-  const handleExportJson = () => {
+  const handleExportJson = useCallback(() => {
     if (sprites.length === 0) {
       toast({ variant: 'destructive', title: 'Export Failed', description: 'There are no sprites to export.' });
       return;
@@ -277,7 +277,7 @@ export default function SpriteWeaverMain() {
     const blob = new Blob([jsonString], { type: 'application/json' });
     downloadBlob(blob, `${imageInfo?.name.split('.')[0] || 'sprites'}.json`);
     toast({ title: 'JSON Exported', description: 'Sprite data has been saved.' });
-  };
+  }, [sprites, imageInfo, toast]);
 
   /**
    * Imports sprite metadata from a JSON file.
@@ -341,6 +341,37 @@ export default function SpriteWeaverMain() {
 
   // Find the currently selected sprite object from the array
   const selectedSprite = sprites.find(s => s.id === selectedSpriteId);
+
+    // Keyboard shortcuts
+    useEffect(() => {
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if ((e.target as HTMLElement).tagName.toLowerCase() === 'input') {
+          return;
+        }
+  
+        if (e.ctrlKey || e.metaKey) {
+          switch (e.key.toLowerCase()) {
+            case 'o':
+              e.preventDefault();
+              imageImportInputRef.current?.click();
+              break;
+            case 's':
+              e.preventDefault();
+              handleExportSprites();
+              break;
+            case 'e':
+              e.preventDefault();
+              handleExportJson();
+              break;
+          }
+        }
+      };
+  
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+      };
+    }, [handleExportSprites, handleExportJson]);
 
   return (
     <div className="flex h-screen w-full flex-col bg-background text-foreground">

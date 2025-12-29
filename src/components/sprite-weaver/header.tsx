@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Upload, Scissors, Cog, FileJson } from 'lucide-react';
+import { Download, Upload, Cog, FileJson } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -15,6 +15,16 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { type EditorSettings, type TextureFilter } from './types';
 import { Switch } from '../ui/switch';
 import { Separator } from '../ui/separator';
+import {
+  Menubar,
+  MenubarContent,
+  MenubarItem,
+  MenubarMenu,
+  MenubarSeparator,
+  MenubarShortcut,
+  MenubarTrigger,
+} from "@/components/ui/menubar";
+import { Scissors } from 'lucide-react';
 
 interface SpriteWeaverHeaderProps {
   onImageImport: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -62,28 +72,26 @@ export function SpriteWeaverHeader({
           className="hidden"
         />
 
-        <Button
-          variant="outline"
-          onClick={() => imageImportInputRef.current?.click()}
-        >
-          <Upload className="h-4 w-4" />
-          Import Sheet
-        </Button>
-        <Button variant="outline" onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
-          <FileJson className="h-4 w-4" />
-           Import JSON
-        </Button>
-
-        <Separator orientation='vertical' className='h-8 mx-2' />
-
-        <Button onClick={onExportSprites} variant="accent" disabled={!imageLoaded}>
-          <Download className="h-4 w-4" />
-          Export Sprites
-        </Button>
-        <Button onClick={onExportJson} variant="accent" disabled={!imageLoaded}>
-            <FileJson className="h-4 w-4" />
-            Export JSON
-        </Button>
+        <Menubar>
+          <MenubarMenu>
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem onClick={() => imageImportInputRef.current?.click()}>
+                Import Spritesheet <MenubarShortcut>Ctrl+O</MenubarShortcut>
+              </MenubarItem>
+              <MenubarItem onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
+                Import JSON
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem onClick={onExportSprites} disabled={!imageLoaded}>
+                Export Sprites <MenubarShortcut>Ctrl+S</MenubarShortcut>
+              </MenubarItem>
+              <MenubarItem onClick={onExportJson} disabled={!imageLoaded}>
+                Export JSON <MenubarShortcut>Ctrl+E</MenubarShortcut>
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>
 
         <Separator orientation='vertical' className='h-8 mx-2' />
 
