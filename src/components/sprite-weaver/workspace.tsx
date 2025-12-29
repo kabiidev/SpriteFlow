@@ -589,66 +589,68 @@ export function Workspace({
       </div>
 
       {/* Workspace UI Overlays (Toolbar, Zoom controls) */}
-      <TooltipProvider>
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
-            {/* Tool Selector */}
-            <ToggleGroup type="single" value={activeTool} onValueChange={(value: Tool) => value && onSetTool(value)} className="bg-card rounded-lg border p-1">
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <ToggleGroupItem value="select" aria-label="Select tool">
-                            <MousePointer className="h-4 w-4" />
-                        </ToggleGroupItem>
-                    </TooltipTrigger>
-                    <TooltipContent><p>Select Tool (V)</p></TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <ToggleGroupItem value="pan" aria-label="Pan tool">
-                            <Move className="h-4 w-4" />
-                        </ToggleGroupItem>
-                    </TooltipTrigger>
-                    <TooltipContent><p>Pan Tool (H or Space)</p></TooltipContent>
-                </Tooltip>
-            </ToggleGroup>
+      {image && (
+        <TooltipProvider>
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
+              {/* Tool Selector */}
+              <ToggleGroup type="single" value={activeTool} onValueChange={(value: Tool) => value && onSetTool(value)} className="bg-card rounded-lg border p-1">
+                  <Tooltip>
+                      <TooltipTrigger asChild>
+                          <ToggleGroupItem value="select" aria-label="Select tool">
+                              <MousePointer className="h-4 w-4" />
+                          </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent><p>Select Tool (V)</p></TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                      <TooltipTrigger asChild>
+                          <ToggleGroupItem value="pan" aria-label="Pan tool">
+                              <Move className="h-4 w-4" />
+                          </ToggleGroupItem>
+                      </TooltipTrigger>
+                      <TooltipContent><p>Pan Tool (H or Space)</p></TooltipContent>
+                  </Tooltip>
+              </ToggleGroup>
 
-            {/* Zoom Controls */}
-            <div className='flex items-center gap-1 bg-card rounded-lg border p-1'>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoom('out')} disabled={!image}>
-                            <Minus className="h-4 w-4" />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent><p>Zoom Out</p></TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 w-16 text-xs" onClick={centerAndFit} disabled={!image}>
-                           {Math.round(zoom * 100)}%
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent><p>Reset Zoom</p></TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoom('in')} disabled={!image}>
-                            <Plus className="h-4 w-4" />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent><p>Zoom In</p></TooltipContent>
-                </Tooltip>
-            </div>
+              {/* Zoom Controls */}
+              <div className='flex items-center gap-1 bg-card rounded-lg border p-1'>
+                  <Tooltip>
+                      <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoom('out')} disabled={!image}>
+                              <Minus className="h-4 w-4" />
+                          </Button>
+                      </TooltipTrigger>
+                      <TooltipContent><p>Zoom Out</p></TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                      <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 w-16 text-xs" onClick={centerAndFit} disabled={!image}>
+                            {Math.round(zoom * 100)}%
+                          </Button>
+                      </TooltipTrigger>
+                      <TooltipContent><p>Reset Zoom</p></TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                      <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoom('in')} disabled={!image}>
+                              <Plus className="h-4 w-4" />
+                          </Button>
+                      </TooltipTrigger>
+                      <TooltipContent><p>Zoom In</p></TooltipContent>
+                  </Tooltip>
+              </div>
 
-            {/* Channel Selector */}
-            <ToggleGroup type="single" value={activeChannel} onValueChange={(value: Channel) => value && onSetChannel(value)} className="bg-card rounded-lg border p-1 text-xs font-semibold">
-                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="rgba">RGBA</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Show all channels</p></TooltipContent></Tooltip>
-                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="r" className="text-red-500 hover:text-red-500">R</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Red channel</p></TooltipContent></Tooltip>
-                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="g" className="text-green-500 hover:text-green-500">G</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Green channel</p></TooltipContent></Tooltip>
-                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="b" className="text-blue-500 hover:text-blue-500">B</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Blue channel</p></TooltipContent></Tooltip>
-                <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="a">A</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Alpha channel</p></TooltipContent></Tooltip>
-            </ToggleGroup>
-        </div>
-      </TooltipProvider>
+              {/* Channel Selector */}
+              <ToggleGroup type="single" value={activeChannel} onValueChange={(value: Channel) => value && onSetChannel(value)} className="bg-card rounded-lg border p-1 text-xs font-semibold">
+                  <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="rgba">RGBA</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Show all channels</p></TooltipContent></Tooltip>
+                  <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="r" className="text-red-500 hover:text-red-500">R</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Red channel</p></TooltipContent></Tooltip>
+                  <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="g" className="text-green-500 hover:text-green-500">G</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Green channel</p></TooltipContent></Tooltip>
+                  <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="b" className="text-blue-500 hover:text-blue-500">B</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Blue channel</p></TooltipContent></Tooltip>
+                  <Tooltip><TooltipTrigger asChild><ToggleGroupItem value="a">A</ToggleGroupItem></TooltipTrigger><TooltipContent><p>Alpha channel</p></TooltipContent></Tooltip>
+              </ToggleGroup>
+          </div>
+        </TooltipProvider>
+      )}
     </div>
   );
 }
