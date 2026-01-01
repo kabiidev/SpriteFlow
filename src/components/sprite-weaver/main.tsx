@@ -291,8 +291,11 @@ export default function SpriteWeaverMain() {
         const newSprites: Sprite[] = [];
         const baseName = imageInfo?.name.split('.')[0] || 'sprite';
         
-        for (let y = offsetY; y + cellHeight <= imageSize.height; y += cellHeight + paddingY) {
-            for (let x = offsetX; x + cellWidth <= imageSize.width; x += cellWidth + paddingX) {
+        for (let y = offsetY; y < imageSize.height; y += cellHeight + paddingY) {
+            for (let x = offsetX; x < imageSize.width; x += cellWidth + paddingX) {
+                if (x + cellWidth > imageSize.width || y + cellHeight > imageSize.height) {
+                    continue; // Skip cells that don't fit entirely
+                }
                 const rect = { x, y, width: cellWidth, height: cellHeight };
                 const newId = `sprite_${Date.now()}_${spriteCount}`;
                 const newSprite: Sprite = {
