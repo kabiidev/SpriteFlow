@@ -373,7 +373,26 @@ export function Workspace({
   // Unique IDs for SVG definitions.
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
-  const sliceGridPatternId = React.useId();
+
+  const sliceGridCells = React.useMemo(() => {
+    if (sliceConfig.type !== 'grid-by-cell-size' || !imageSize.width || !imageSize.height) {
+      return [];
+    }
+
+    const { cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+    if (cellWidth <= 0 || cellHeight <= 0) return [];
+    
+    const cells: Rect[] = [];
+    for (let y = offsetY; y < imageSize.height; y += cellHeight + paddingY) {
+      for (let x = offsetX; x < imageSize.width; x += cellWidth + paddingX) {
+        if (x + cellWidth <= imageSize.width && y + cellHeight <= imageSize.height) {
+          cells.push({ x, y, width: cellWidth, height: cellHeight });
+        }
+      }
+    }
+    return cells;
+  }, [sliceConfig, imageSize]);
+
   
   return (
     <div
@@ -460,26 +479,6 @@ export function Workspace({
                       strokeWidth={1 / zoom}
                     />
                   </pattern>
-
-                  {/* SVG pattern for the slice grid */}
-                  {sliceConfig.type === 'grid-by-cell-size' && sliceConfig.cellWidth > 0 && sliceConfig.cellHeight > 0 && (
-                    <pattern
-                      id={sliceGridPatternId}
-                      x={sliceConfig.offsetX}
-                      y={sliceConfig.offsetY}
-                      width={sliceConfig.cellWidth + sliceConfig.paddingX}
-                      height={sliceConfig.cellHeight + sliceConfig.paddingY}
-                      patternUnits="userSpaceOnUse"
-                    >
-                      <rect
-                        width={sliceConfig.cellWidth}
-                        height={sliceConfig.cellHeight}
-                        fill="none"
-                        stroke="hsla(54, 91%, 60%, 0.7)"
-                        strokeWidth={1 / zoom}
-                      />
-                    </pattern>
-                  )}
               </defs>
             </svg>
             
@@ -518,19 +517,27 @@ export function Workspace({
               </svg>
             )}
 
-            {/* Layer 2.5: The slice grid */}
-            {sliceConfig.type === 'grid-by-cell-size' && (
-              <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
-                <rect width={imageSize.width} height={imageSize.height} fill={`url(#${sliceGridPatternId})`} />
-              </svg>
-            )}
-
-            {/* Layer 3: The selection marquee for creating a new sprite or showing the selected one */}
+            {/* Layer 2.5 & 3: Selections, Grids, and Sprites */}
             <svg 
               className="absolute top-0 left-0 w-full h-full pointer-events-none"
               style={{ width: imageSize.width, height: imageSize.height }}
               viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
+              shapeRendering="crispEdges"
               >
+                {/* The slice grid */}
+                {sliceGridCells.map((cell, i) => (
+                  <rect
+                    key={`slice-cell-${i}`}
+                    x={cell.x}
+                    y={cell.y}
+                    width={cell.width}
+                    height={cell.height}
+                    fill="none"
+                    stroke="hsla(54, 91%, 60%, 0.7)"
+                    strokeWidth={1 / zoom}
+                  />
+                ))}
+
                 {/* Marquee for creating a new sprite */}
                 {dragInfo?.action === 'create' && dragInfo.newRect && (
                     <rect
@@ -555,7 +562,6 @@ export function Workspace({
                         fill="none"
                         stroke={sprite.locked ? "hsl(var(--destructive))" : "hsl(var(--accent))"}
                         strokeWidth={1 / zoom}
-                        shapeRendering="crispEdges"
                         className="pointer-events-none"
                       />
                    )
