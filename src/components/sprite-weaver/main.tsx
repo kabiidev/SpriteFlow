@@ -14,6 +14,15 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Button } from '../ui/button';
+import { Checkbox } from '../ui/checkbox';
+import { Label } from '../ui/label';
+import { ScrollArea } from '../ui/scroll-area';
+import { Separator } from '../ui/separator';
+import { Tooltip, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Copy, ImageIcon, Lock, Plus, Scissors, Trash2, Unlock } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * The main component for the Sprite Weaver application.
@@ -308,8 +317,8 @@ export default function SpriteWeaverMain() {
               toast({ variant: 'destructive', title: 'Slicing Failed', description: 'Column and Row count must be greater than 0.' });
               return;
           }
-          const availableWidth = imageSize.width - offsetX * 2 - (columnCount - 1) * paddingX;
-          const availableHeight = imageSize.height - offsetY * 2 - (rowCount - 1) * paddingY;
+          const availableWidth = imageSize.width - offsetX - paddingX * (columnCount - 1);
+          const availableHeight = imageSize.height - offsetY - paddingY * (rowCount - 1);
           sliceCellWidth = Math.floor(availableWidth / columnCount);
           sliceCellHeight = Math.floor(availableHeight / rowCount);
       }
@@ -574,9 +583,9 @@ export default function SpriteWeaverMain() {
                           checked={sprites.length > 0 && selectedForExport.size === sprites.length}
                           onCheckedChange={(checked) => {
                             if (checked) {
-                              onSetSelectedForExport(new Set(sprites.map(s => s.id)));
+                              setSelectedForExport(new Set(sprites.map(s => s.id)));
                             } else {
-                              onSetSelectedForExport(new Set());
+                              setSelectedForExport(new Set());
                             }
                           }}
                           aria-label="Select all sprites for export"
@@ -694,3 +703,5 @@ export default function SpriteWeaverMain() {
     </div>
   );
 }
+
+    
