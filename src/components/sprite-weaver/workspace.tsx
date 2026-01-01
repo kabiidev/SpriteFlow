@@ -446,7 +446,7 @@ export function Workspace({
             !image && 'opacity-0 pointer-events-none' // Hide if no image
         )}
         style={{
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          transform: `translate(${Math.round(pan.x)}px, ${Math.round(pan.y)}px) scale(${zoom})`,
           transformOrigin: '0 0',
           willChange: 'transform'
         }}
@@ -492,10 +492,11 @@ export function Workspace({
                       height={sliceConfig.cellHeight + sliceConfig.paddingY}
                       patternUnits="userSpaceOnUse"
                     >
-                      <path
-                        d={`M ${sliceConfig.cellWidth} 0 L 0 0 0 ${sliceConfig.cellHeight}`}
+                      <rect
+                        width={sliceConfig.cellWidth}
+                        height={sliceConfig.cellHeight}
                         fill="none"
-                        stroke="hsla(217, 91%, 60%, 0.7)"
+                        stroke="hsla(54, 91%, 60%, 0.7)"
                         strokeWidth={1 / zoom}
                       />
                     </pattern>
@@ -692,3 +693,5 @@ export function Workspace({
     </div>
   );
 }
+
+    
