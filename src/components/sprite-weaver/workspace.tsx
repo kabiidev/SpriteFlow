@@ -375,18 +375,33 @@ export function Workspace({
   const gridPatternId = React.useId();
 
   const sliceGridCells = React.useMemo(() => {
-    if (sliceConfig.type !== 'grid-by-cell-size' || !imageSize.width || !imageSize.height) {
+    if ((sliceConfig.type !== 'grid-by-cell-size' && sliceConfig.type !== 'grid-by-cell-count') || !imageSize.width || !imageSize.height) {
       return [];
     }
 
-    const { cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
-    if (cellWidth <= 0 || cellHeight <= 0) return [];
+    let sliceCellWidth = 0;
+    let sliceCellHeight = 0;
+
+    if (sliceConfig.type === 'grid-by-cell-size') {
+      sliceCellWidth = sliceConfig.cellWidth;
+      sliceCellHeight = sliceConfig.cellHeight;
+    } else if (sliceConfig.type === 'grid-by-cell-count') {
+       if (sliceConfig.columnCount <= 0 || sliceConfig.rowCount <= 0) return [];
+       const availableWidth = imageSize.width - sliceConfig.offsetX * 2 - (sliceConfig.columnCount - 1) * sliceConfig.paddingX;
+       const availableHeight = imageSize.height - sliceConfig.offsetY * 2 - (sliceConfig.rowCount - 1) * sliceConfig.paddingY;
+       sliceCellWidth = Math.floor(availableWidth / sliceConfig.columnCount);
+       sliceCellHeight = Math.floor(availableHeight / sliceConfig.rowCount);
+    }
+
+    if (sliceCellWidth <= 0 || sliceCellHeight <= 0) return [];
+
+    const { offsetX, offsetY, paddingX, paddingY } = sliceConfig;
     
     const cells: Rect[] = [];
-    for (let y = offsetY; y < imageSize.height; y += cellHeight + paddingY) {
-      for (let x = offsetX; x < imageSize.width; x += cellWidth + paddingX) {
-        if (x + cellWidth <= imageSize.width && y + cellHeight <= imageSize.height) {
-          cells.push({ x, y, width: cellWidth, height: cellHeight });
+    for (let y = offsetY; y < imageSize.height; y += sliceCellHeight + paddingY) {
+      for (let x = offsetX; x < imageSize.width; x += sliceCellWidth + paddingX) {
+        if (x + sliceCellWidth <= imageSize.width && y + sliceCellHeight <= imageSize.height) {
+          cells.push({ x, y, width: sliceCellWidth, height: sliceCellHeight });
         }
       }
     }

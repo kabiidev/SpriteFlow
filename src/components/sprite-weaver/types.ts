@@ -28,12 +28,14 @@ export type Tool = 'select' | 'pan';
 
 export type Channel = 'rgba' | 'r' | 'g' | 'b' | 'a';
 
-export type SliceType = 'none' | 'grid-by-cell-size';
+export type SliceType = 'none' | 'grid-by-cell-size' | 'grid-by-cell-count';
 
 export type SliceConfig = {
   type: SliceType;
   cellWidth: number;
   cellHeight: number;
+  columnCount: number;
+  rowCount: number;
   offsetX: number;
   offsetY: number;
   paddingX: number;

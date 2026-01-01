@@ -41,7 +41,7 @@ export default function SpriteWeaverMain() {
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
   // State for UI elements like accordions
-  const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
+  const [accordionValue, setAccordionValue] = useState(['slicing']);
   
   // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
@@ -57,6 +57,8 @@ export default function SpriteWeaverMain() {
     type: 'none',
     cellWidth: 64,
     cellHeight: 64,
+    columnCount: 1,
+    rowCount: 1,
     offsetX: 0,
     offsetY: 0,
     paddingX: 0,
@@ -286,55 +288,67 @@ export default function SpriteWeaverMain() {
   };
 
   const handleSlice = () => {
-    if (sliceConfig.type === 'grid-by-cell-size') {
-        const { cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+      setSprites([]); // Clear existing sprites
+      setSelectedSpriteId(null);
+      setSelectedForExport(new Set());
 
-        if (cellWidth <= 0 || cellHeight <= 0) {
-            toast({
-                variant: 'destructive',
-                title: 'Slicing Failed',
-                description: 'Cell Width and Cell Height must be greater than 0.',
-            });
-            return;
-        }
+      let spriteCount = 0;
+      const newSprites: Sprite[] = [];
+      const baseName = imageInfo?.name.split('.')[0] || 'sprite';
+      
+      let sliceCellWidth = 0;
+      let sliceCellHeight = 0;
 
-        setSprites([]); // Clear existing sprites
-        setSelectedSpriteId(null);
-        setSelectedForExport(new Set());
+      if (sliceConfig.type === 'grid-by-cell-size') {
+        sliceCellWidth = sliceConfig.cellWidth;
+        sliceCellHeight = sliceConfig.cellHeight;
+      } else if (sliceConfig.type === 'grid-by-cell-count') {
+        const { columnCount, rowCount, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+         if (columnCount <= 0 || rowCount <= 0) {
+              toast({ variant: 'destructive', title: 'Slicing Failed', description: 'Column and Row count must be greater than 0.' });
+              return;
+          }
+          const availableWidth = imageSize.width - offsetX * 2 - (columnCount - 1) * paddingX;
+          const availableHeight = imageSize.height - offsetY * 2 - (rowCount - 1) * paddingY;
+          sliceCellWidth = Math.floor(availableWidth / columnCount);
+          sliceCellHeight = Math.floor(availableHeight / rowCount);
+      }
+      
+      const { offsetX, offsetY, paddingX, paddingY } = sliceConfig;
 
-        let spriteCount = 0;
-        const newSprites: Sprite[] = [];
-        const baseName = imageInfo?.name.split('.')[0] || 'sprite';
-        
-        for (let y = offsetY; y < imageSize.height; y += cellHeight + paddingY) {
-            for (let x = offsetX; x < imageSize.width; x += cellWidth + paddingX) {
-                if (x + cellWidth > imageSize.width || y + cellHeight > imageSize.height) {
-                    continue; // Skip cells that don't fit entirely
-                }
-                const rect = { x, y, width: cellWidth, height: cellHeight };
-                const newId = `sprite_${Date.now()}_${spriteCount}`;
-                const newSprite: Sprite = {
-                    id: newId,
-                    name: `${baseName}_${spriteCount}`,
-                    rect,
-                    pivot: { x: rect.width / 2, y: rect.height / 2 },
-                    locked: false,
-                };
-                newSprites.push(newSprite);
-                spriteCount++;
-            }
-        }
-        setSprites(newSprites);
+      if (sliceCellWidth <= 0 || sliceCellHeight <= 0) {
+          toast({ variant: 'destructive', title: 'Slicing Failed', description: 'Calculated cell dimensions are invalid. Check parameters.' });
+          return;
+      }
+      
+      for (let y = offsetY; y < imageSize.height; y += sliceCellHeight + paddingY) {
+          for (let x = offsetX; x < imageSize.width; x += sliceCellWidth + paddingX) {
+              if (x + sliceCellWidth > imageSize.width || y + sliceCellHeight > imageSize.height) {
+                  continue; // Skip cells that don't fit entirely
+              }
+              const rect = { x, y, width: sliceCellWidth, height: sliceCellHeight };
+              const newId = `sprite_${Date.now()}_${spriteCount}`;
+              const newSprite: Sprite = {
+                  id: newId,
+                  name: `${baseName}_${spriteCount}`,
+                  rect,
+                  pivot: { x: rect.width / 2, y: rect.height / 2 },
+                  locked: false,
+              };
+              newSprites.push(newSprite);
+              spriteCount++;
+          }
+      }
+      setSprites(newSprites);
 
-        if (newSprites.length > 0) {
-            setSelectedSpriteId(newSprites[0].id);
-            setAccordionValue(v => [...new Set([...v, 'sprites'])]);
-        }
-        toast({
-            title: 'Slicing Complete',
-            description: `${spriteCount} sprites were created.`,
-        });
-    }
+      if (newSprites.length > 0) {
+          setSelectedSpriteId(newSprites[0].id);
+          setAccordionValue(v => [...new Set([...v, 'sprites'])]);
+      }
+      toast({
+          title: 'Slicing Complete',
+          description: `${spriteCount} sprites were created.`,
+      });
   };
   
   /**
@@ -514,23 +528,134 @@ export default function SpriteWeaverMain() {
       />
       <ResizablePanelGroup direction="horizontal" className="flex flex-1 overflow-hidden">
         <ResizablePanel defaultSize={25} minSize={18} maxSize={40} collapsible={true} collapsedSize={0}>
-          <ControlsPanel
-            sprites={sprites}
-            onAddSprite={() => handleAddSprite()}
-            onDeleteSprite={handleDeleteSprite}
-            onDuplicateSprite={handleDuplicateSprite}
-            onUpdateSprite={updateSprite}
-            imageLoaded={!!image}
-            selectedSpriteId={selectedSpriteId}
-            onSelectSprite={setSelectedSpriteId}
-            selectedForExport={selectedForExport}
-            onSetSelectedForExport={setSelectedForExport}
-            accordionValue={accordionValue}
-            onAccordionValueChange={setAccordionValue}
-            sliceConfig={sliceConfig}
-            onSliceConfigChange={handleSliceConfigChange}
-            onSlice={handleSlice}
-          />
+           <div className='flex flex-col h-full'>
+              <Accordion type="multiple" value={accordionValue} onValueChange={setAccordionValue} className="w-full">
+                <AccordionItem value="slicing">
+                  <AccordionTrigger className="px-6">
+                    <div className="flex items-center gap-2">
+                      <Scissors className="h-5 w-5" />
+                      <h3 className="font-semibold">Slicing</h3>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-6">
+                    <ControlsPanel
+                      sliceConfig={sliceConfig}
+                      onSliceConfigChange={handleSliceConfigChange}
+                      onSlice={handleSlice}
+                      imageLoaded={!!image}
+                    />
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+              <Separator />
+               <div className="flex-1 min-h-0 flex flex-col">
+                  <div className="flex items-center justify-between px-6 py-2 border-b">
+                    <div className='flex items-center gap-2'>
+                        <ImageIcon className="h-5 w-5" />
+                        <h3 className="font-semibold flex-1">Sprite List</h3>
+                    </div>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" onClick={() => handleAddSprite()} disabled={!image}>
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Add new sprite</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <div className="flex items-center justify-between px-6 py-2 border-b">
+                    <div className='flex items-center gap-2'>
+                        <Checkbox 
+                          id="select-all"
+                          checked={sprites.length > 0 && selectedForExport.size === sprites.length}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              onSetSelectedForExport(new Set(sprites.map(s => s.id)));
+                            } else {
+                              onSetSelectedForExport(new Set());
+                            }
+                          }}
+                          aria-label="Select all sprites for export"
+                          data-state={selectedForExport.size > 0 && selectedForExport.size < sprites.length ? 'indeterminate' : (sprites.length > 0 && selectedForExport.size === sprites.length ? 'checked' : 'unchecked')}
+                        />
+                      <Label htmlFor='select-all' className="text-sm text-muted-foreground">{selectedForExport.size} / {sprites.length} selected</Label>
+                    </div>
+                  </div>
+                  <ScrollArea className="flex-1">
+                    {sprites.length === 0 ? (
+                      <p className="p-6 text-center text-sm text-muted-foreground">No sprites defined.</p>
+                    ) : (
+                      <ul className="p-2">
+                        {sprites.map(sprite => (
+                          <li key={sprite.id}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => setSelectedSpriteId(sprite.id)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedSpriteId(sprite.id)}}
+                              className={cn(
+                                "flex w-full items-center gap-2 rounded-md p-2 text-left text-sm transition-colors hover:bg-muted cursor-pointer",
+                                selectedSpriteId === sprite.id && "bg-muted"
+                              )}
+                            >
+                              <Checkbox 
+                                id={`export-${sprite.id}`}
+                                checked={selectedForExport.has(sprite.id)} 
+                                onCheckedChange={(checked) => {
+                                  setSelectedForExport(prev => {
+                                    const next = new Set(prev);
+                                    if (checked) {
+                                      next.add(sprite.id);
+                                    } else {
+                                      next.delete(sprite.id);
+                                    }
+                                    return next;
+                                  })
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={`Select ${sprite.name} for export`}
+                              />
+                              <span className="flex-1 truncate">{sprite.name}</span>
+                              <div className="flex items-center gap-1">
+                                <TooltipProvider>
+                                    <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); updateSprite(sprite.id, { locked: !sprite.locked }); }}>
+                                        {sprite.locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>{sprite.locked ? "Unlock" : "Lock"} Sprite</p></TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleDuplicateSprite(sprite.id); }}>
+                                        <Copy className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>Duplicate</p></TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleDeleteSprite(sprite.id); }}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>Delete</p></TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </ScrollArea>
+              </div>
+            </div>
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel>
