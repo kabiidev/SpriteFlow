@@ -82,7 +82,22 @@ export default function SpriteWeaverMain() {
    * Updates a specific field of a sprite.
    */
   const updateSprite = useCallback((id: string, updates: Partial<Sprite>) => {
-    setSprites(s => s.map(sprite => sprite.id === id ? { ...sprite, ...updates } : sprite));
+    setSprites(s => s.map(sprite => {
+      if (sprite.id !== id) return sprite;
+      
+      const newSprite = { ...sprite, ...updates };
+
+      if (newSprite.rect) {
+        newSprite.rect = {
+          x: Math.round(newSprite.rect.x),
+          y: Math.round(newSprite.rect.y),
+          width: Math.round(newSprite.rect.width),
+          height: Math.round(newSprite.rect.height),
+        };
+      }
+      
+      return newSprite;
+    }));
   }, []);
 
   /**
