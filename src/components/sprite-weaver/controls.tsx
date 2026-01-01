@@ -10,13 +10,15 @@ import {
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon, Lock, Unlock } from 'lucide-react';
-import type { Sprite } from './types';
+import { LayoutGrid, Plus, Copy, Trash2, Image as ImageIcon, Lock, Unlock, Scissors } from 'lucide-react';
+import type { Sprite, SliceConfig, SliceType } from './types';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface ControlsPanelProps {
   sprites: Sprite[];
@@ -31,6 +33,8 @@ interface ControlsPanelProps {
   onSetSelectedForExport: (value: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
   accordionValue: string[];
   onAccordionValueChange: (value: string[]) => void;
+  sliceConfig: SliceConfig;
+  onSliceConfigChange: (config: Partial<SliceConfig>) => void;
 }
 
 export function ControlsPanel({
@@ -46,6 +50,8 @@ export function ControlsPanel({
   onSetSelectedForExport,
   accordionValue,
   onAccordionValueChange,
+  sliceConfig,
+  onSliceConfigChange,
 }: ControlsPanelProps) {
 
   const handleToggleAllForExport = (checked: boolean) => {
@@ -70,6 +76,12 @@ export function ControlsPanel({
 
   const allSelected = sprites.length > 0 && selectedForExport.size === sprites.length;
   const someSelected = selectedForExport.size > 0 && selectedForExport.size < sprites.length;
+  
+  const handleSliceParamChange = (field: keyof SliceConfig, value: string) => {
+      const numValue = parseInt(value, 10);
+      if (isNaN(numValue)) return;
+      onSliceConfigChange({ [field]: numValue });
+  }
 
   return (
     <Card className="w-full h-full rounded-none border-t-0 border-l-0 border-b-0 flex flex-col">
@@ -77,16 +89,67 @@ export function ControlsPanel({
         <AccordionItem value="slicing">
           <AccordionTrigger className="px-6">
             <div className="flex items-center gap-2">
-              <LayoutGrid className="h-5 w-5" />
+              <Scissors className="h-5 w-5" />
               <h3 className="font-semibold">Slicing</h3>
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-6">
-            {/* Slicing UI has been removed as requested */}
+            <div className="grid gap-4">
+              <div className='grid gap-2'>
+                <Label htmlFor='slice-type'>Type</Label>
+                <Select
+                  value={sliceConfig.type}
+                  onValueChange={(value) => onSliceConfigChange({ type: value as SliceType })}
+                  disabled={!imageLoaded}
+                >
+                  <SelectTrigger id="slice-type">
+                    <SelectValue placeholder="Select a slice type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="grid-by-cell-size">Grid by Cell Size</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {sliceConfig.type === 'grid-by-cell-size' && (
+                <>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                          <Label htmlFor="cell-width">Cell Width</Label>
+                          <Input id="cell-width" type="number" value={sliceConfig.cellWidth} onChange={(e) => handleSliceParamChange('cellWidth', e.target.value)} min="1" />
+                      </div>
+                      <div className="space-y-2">
+                          <Label htmlFor="cell-height">Cell Height</Label>
+                          <Input id="cell-height" type="number" value={sliceConfig.cellHeight} onChange={(e) => handleSliceParamChange('cellHeight', e.target.value)} min="1" />
+                      </div>
+                      <div className="space-y-2">
+                          <Label htmlFor="offset-x">Offset X</Label>
+                          <Input id="offset-x" type="number" value={sliceConfig.offsetX} onChange={(e) => handleSliceParamChange('offsetX', e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                          <Label htmlFor="offset-y">Offset Y</Label>
+                          <Input id="offset-y" type="number" value={sliceConfig.offsetY} onChange={(e) => handleSliceParamChange('offsetY', e.target.value)} />
+                      </div>
+                       <div className="space-y-2">
+                          <Label htmlFor="padding-x">Padding X</Label>
+                          <Input id="padding-x" type="number" value={sliceConfig.paddingX} onChange={(e) => handleSliceParamChange('paddingX', e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                          <Label htmlFor="padding-y">Padding Y</Label>
+                          <Input id="padding-y" type="number" value={sliceConfig.paddingY} onChange={(e) => handleSliceParamChange('paddingY', e.target.value)} />
+                      </div>
+                  </div>
+                  <Button disabled={!imageLoaded}>Slice</Button>
+                </>
+              )}
+            </div>
           </AccordionContent>
         </AccordionItem>
       </Accordion>
       
+      <Separator />
+
       <div className="flex-1 flex flex-col min-h-0">
           <div className="flex items-center gap-2 px-6 py-4 border-b">
               <ImageIcon className="h-5 w-5" />

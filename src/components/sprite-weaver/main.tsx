@@ -5,7 +5,7 @@ import { SpriteWeaverHeader } from './header';
 import { ControlsPanel } from './controls';
 import { PropertiesPanel } from './properties';
 import { Workspace } from './workspace';
-import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel } from './types';
+import type { Sprite, Rect, PivotPreset, EditorSettings, Tool, Channel, SliceConfig, SliceType } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { exportSprites, downloadBlob } from '@/lib/sprite-utils';
 import { getPivotCoords } from '@/lib/sprite-utils';
@@ -41,7 +41,7 @@ export default function SpriteWeaverMain() {
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
   // State for UI elements like accordions
-  const [accordionValue, setAccordionValue] = useState(['sprites']);
+  const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
   
   // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
@@ -50,6 +50,17 @@ export default function SpriteWeaverMain() {
     workspaceBackground: 'transparent',
     unlockedHoverColor: '#00FF0033',
     lockedHoverColor: '#FF000033',
+  });
+
+  // State for slicing configuration
+  const [sliceConfig, setSliceConfig] = useState<SliceConfig>({
+    type: 'none',
+    cellWidth: 64,
+    cellHeight: 64,
+    offsetX: 0,
+    offsetY: 0,
+    paddingX: 0,
+    paddingY: 0,
   });
 
   // State for the currently active tool in the workspace
@@ -62,6 +73,10 @@ export default function SpriteWeaverMain() {
   const handleSettingsChange = useCallback((settings: Partial<EditorSettings>) => {
     setEditorSettings(s => ({ ...s, ...settings }));
   }, []);
+
+  const handleSliceConfigChange = (config: Partial<SliceConfig>) => {
+    setSliceConfig(c => ({...c, ...config}))
+  };
 
   /**
    * Updates a specific field of a sprite.
@@ -125,7 +140,7 @@ export default function SpriteWeaverMain() {
         setSelectedForExport(new Set());
 
         if (!accordionValue.includes('sprites')) {
-            setAccordionValue(v => ['sprites', ...v]);
+            setAccordionValue(v => ['slicing','sprites', ...v]);
         }
         toast({
           title: "Sprite sheet loaded",
@@ -436,6 +451,8 @@ export default function SpriteWeaverMain() {
             onSetSelectedForExport={setSelectedForExport}
             accordionValue={accordionValue}
             onAccordionValueChange={setAccordionValue}
+            sliceConfig={sliceConfig}
+            onSliceConfigChange={handleSliceConfigChange}
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
@@ -457,6 +474,7 @@ export default function SpriteWeaverMain() {
             onSetChannel={setActiveChannel}
             onImageImport={handleImageImport}
             onBrowseClick={() => imageImportInputRef.current?.click()}
+            sliceConfig={sliceConfig}
             />
         </ResizablePanel>
         <ResizableHandle withHandle />

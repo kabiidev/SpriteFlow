@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import type { Sprite, Rect, EditorSettings, Tool, Channel } from './types';
+import type { Sprite, Rect, EditorSettings, Tool, Channel, SliceConfig } from './types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Move, MousePointer, Minus, Plus } from 'lucide-react';
@@ -25,6 +25,7 @@ interface WorkspaceProps {
   onSetChannel: (channel: Channel) => void;
   onImageImport: (event: React.DragEvent<HTMLDivElement>) => void;
   onBrowseClick: () => void;
+  sliceConfig: SliceConfig;
 }
 
 type DragAction = 'move' | 'resize-tl' | 'resize-t' | 'resize-tr' | 'resize-r' | 'resize-br' | 'resize-b' | 'resize-bl' | 'resize-l' | 'pan' | 'create';
@@ -38,7 +39,7 @@ export function Workspace({
   image, imageSize, sprites, selectedSpriteId, 
   onSelectSprite, onUpdateSpriteRect, onAddSprite, editorSettings, 
   viewState, onViewStateChange, activeTool, onSetTool, activeChannel, onSetChannel,
-  onImageImport, onBrowseClick
+  onImageImport, onBrowseClick, sliceConfig
 }: WorkspaceProps) {
   // Ref to the main container div, used to calculate dimensions for centering/panning.
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -394,6 +395,32 @@ export function Workspace({
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
   
+  const renderSliceGrid = () => {
+    if (sliceConfig.type !== 'grid-by-cell-size') return null;
+    if (sliceConfig.cellWidth <= 0 || sliceConfig.cellHeight <= 0) return null;
+
+    const rects = [];
+    const { cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+
+    for (let y = offsetY; y + cellHeight <= imageSize.height; y += cellHeight + paddingY) {
+      for (let x = offsetX; x + cellWidth <= imageSize.width; x += cellWidth + paddingX) {
+        rects.push(
+          <rect
+            key={`slice-${x}-${y}`}
+            x={x}
+            y={y}
+            width={cellWidth}
+            height={cellHeight}
+            fill="none"
+            stroke="hsla(217, 91%, 60%, 0.7)"
+            strokeWidth={1 / zoom}
+          />
+        );
+      }
+    }
+    return rects;
+  };
+
   return (
     <div
       ref={containerRef}
@@ -461,7 +488,8 @@ export function Workspace({
                       activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
-                      "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+                      activeChannel === 'a' ? "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
+                      "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
                     } />
                 </filter>
                  {/* SVG pattern for the pixel grid. */}
@@ -550,6 +578,7 @@ export function Workspace({
                       />
                    )
                 ))}
+                 {renderSliceGrid()}
             </svg>
 
             {/* Layer 4: The defined sprites and their interaction handles */}
