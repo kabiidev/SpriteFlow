@@ -41,7 +41,7 @@ export default function SpriteWeaverMain() {
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
   // State for UI elements like accordions
-  const [accordionValue, setAccordionValue] = useState(['slicing']);
+  const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
   
   // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
@@ -92,25 +92,36 @@ export default function SpriteWeaverMain() {
     setSprites(s => s.map(sprite => {
       if (sprite.id !== id) return sprite;
       
-      const newRect = { ...sprite.rect, ...rectUpdates };
+      let newRect = { ...sprite.rect, ...rectUpdates };
 
-      // Ensure minimum dimensions
-      if ('width' in newRect && newRect.width < 1) newRect.width = 1;
-      if ('height' in newRect && newRect.height < 1) newRect.height = 1;
-      
-      // Clamp position within image boundaries
-      if (imageSize.width > 0) {
-          if ('x' in newRect && newRect.x < 0) newRect.x = 0;
-          if ('y' in newRect && newRect.y < 0) newRect.y = 0;
-          if ('x' in newRect && 'width' in newRect && newRect.x + newRect.width > imageSize.width) {
-              newRect.x = imageSize.width - newRect.width;
-          }
-          if ('y' in newRect && 'height' in newRect && newRect.y + newRect.height > imageSize.height) {
-              newRect.y = imageSize.height - newRect.height;
-          }
+      // Round all values to prevent blurring and ensure integer coordinates
+      newRect = {
+        x: Math.round(newRect.x),
+        y: Math.round(newRect.y),
+        width: Math.round(newRect.width),
+        height: Math.round(newRect.height),
       }
 
-      return { ...sprite, rect: { ...sprite.rect, ...newRect } };
+      // Ensure minimum dimensions
+      if (newRect.width < 1) newRect.width = 1;
+      if (newRect.height < 1) newRect.height = 1;
+      
+      // Clamp position within image boundaries
+      if (imageSize.width > 0 && imageSize.height > 0) {
+        if (newRect.x < 0) newRect.x = 0;
+        if (newRect.y < 0) newRect.y = 0;
+        
+        if (newRect.x + newRect.width > imageSize.width) {
+          newRect.x = imageSize.width - newRect.width;
+        }
+        if (newRect.y + newRect.height > imageSize.height) {
+          newRect.y = imageSize.height - newRect.height;
+        }
+         // Re-clamp x/y in case width/height change caused it to go out of bounds
+        if (newRect.x < 0) newRect.x = 0;
+        if (newRect.y < 0) newRect.y = 0;
+      }
+      return { ...sprite, rect: newRect };
     }));
   }, [imageSize]);
 
@@ -213,7 +224,7 @@ export default function SpriteWeaverMain() {
         width: Math.round(newSpriteRect.width),
         height: Math.round(newSpriteRect.height),
       },
-      pivot: { x: newSpriteRect.width/2, y: newSpriteRect.height/2 },
+      pivot: { x: Math.round(newSpriteRect.width/2), y: Math.round(newSpriteRect.height/2) },
       locked: false,
     };
     setSprites(s => [...s, newSprite]);
@@ -437,18 +448,16 @@ export default function SpriteWeaverMain() {
     // Keyboard shortcuts
     useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
-        if ((e.target as HTMLElement).tagName.toLowerCase() === 'input') {
-          return;
-        }
+        const target = e.target as HTMLElement;
+        const isInputFocused = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
 
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          if (selectedSpriteId) {
+        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSpriteId && !isInputFocused) {
             e.preventDefault();
             handleDeleteSprite(selectedSpriteId);
-          }
         }
   
         if (e.ctrlKey || e.metaKey) {
+          if (isInputFocused) return;
           switch (e.key.toLowerCase()) {
             case 'o':
               e.preventDefault();

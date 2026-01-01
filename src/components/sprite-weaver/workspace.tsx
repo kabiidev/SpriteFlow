@@ -208,8 +208,8 @@ export function Workspace({
     switch (action) {
       case 'move':
         newRect = { 
-          x: clamp(startRect.x + dx, 0, imageSize.width - startRect.width),
-          y: clamp(startRect.y + dy, 0, imageSize.height - startRect.height)
+          x: startRect.x + dx,
+          y: startRect.y + dy
         };
         break;
       case 'resize-tl':
@@ -248,31 +248,10 @@ export function Workspace({
         break;
     }
     
-    const finalRect = {...startRect, ...newRect};
-    
-    // Prevent negative width/height by swapping coordinates if needed.
-    if (finalRect.width < 1) {
-        finalRect.x = finalRect.x + finalRect.width - 1;
-        finalRect.width = 1;
-    }
-    if (finalRect.height < 1) {
-        finalRect.y = finalRect.y + finalRect.height - 1;
-        finalRect.height = 1;
-    }
-
-    // Final clamping to ensure the rect is within the image bounds.
-    finalRect.x = clamp(finalRect.x, 0, imageSize.width - 1);
-    finalRect.y = clamp(finalRect.y, 0, imageSize.height - 1);
-    finalRect.width = clamp(finalRect.width, 1, imageSize.width - finalRect.x);
-    finalRect.height = clamp(finalRect.height, 1, imageSize.height - finalRect.y);
-    
     // Update the sprite's rect in the main state.
-    onUpdateSpriteRect(spriteId, {
-      x: Math.round(finalRect.x),
-      y: Math.round(finalRect.y),
-      width: Math.round(finalRect.width),
-      height: Math.round(finalRect.height),
-    });
+    // The clamping and rounding logic is now handled centrally in updateSpriteRect
+    onUpdateSpriteRect(spriteId, newRect);
+
   }, [dragInfo, onUpdateSpriteRect, imageSize, getMousePosOnCanvas, onViewStateChange, pan, zoom]);
 
   /**
@@ -353,7 +332,7 @@ export function Workspace({
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => { 
       // Don't interfere with text inputs.
-      if (document.activeElement?.tagName === 'INPUT') return;
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
       // Hold spacebar to pan.
       if (e.key === ' ' && !dragInfo) {
         e.preventDefault();
@@ -463,7 +442,7 @@ export function Workspace({
                       activeChannel === 'r' ? "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'g' ? "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" :
                       activeChannel === 'b' ? "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" :
-                      activeChannel === 'a' ? "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" :
+                      activeChannel === 'a' ? "0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0" :
                       "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
                     } />
                 </filter>
@@ -576,6 +555,7 @@ export function Workspace({
                         fill="none"
                         stroke={sprite.locked ? "hsl(var(--destructive))" : "hsl(var(--accent))"}
                         strokeWidth={1 / zoom}
+                        shapeRendering="crispEdges"
                         className="pointer-events-none"
                       />
                    )
@@ -590,10 +570,10 @@ export function Workspace({
                   activeTool === 'select' && !sprite.locked && "cursor-move",
                 )}
                 style={{
-                  left: sprite.rect.x,
-                  top: sprite.rect.y,
-                  width: sprite.rect.width,
-                  height: sprite.rect.height,
+                  left: Math.round(sprite.rect.x),
+                  top: Math.round(sprite.rect.y),
+                  width: Math.round(sprite.rect.width),
+                  height: Math.round(sprite.rect.height),
                   boxSizing: 'content-box',
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
@@ -693,5 +673,3 @@ export function Workspace({
     </div>
   );
 }
-
-    
