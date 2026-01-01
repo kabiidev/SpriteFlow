@@ -20,7 +20,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Label } from '../ui/label';
 import { ScrollArea } from '../ui/scroll-area';
 import { Separator } from '../ui/separator';
-import { Tooltip, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Copy, ImageIcon, Lock, Plus, Scissors, Trash2, Unlock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -703,5 +703,3 @@ export default function SpriteWeaverMain() {
     </div>
   );
 }
-
-    
