@@ -41,7 +41,7 @@ export default function SpriteWeaverMain() {
   const [viewState, setViewState] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
 
   // State for UI elements like accordions
-  const [accordionValue, setAccordionValue] = useState(['slicing', 'sprites']);
+  const [accordionValue, setAccordionValue] = useState(['slicing']);
   
   // State for editor-wide settings
   const [editorSettings, setEditorSettings] = useState<EditorSettings>({
@@ -181,7 +181,7 @@ export default function SpriteWeaverMain() {
    * Adds a new sprite definition. Can be called with a predefined rect.
    * If no rect is provided, it creates a default one in the center of the current view.
    */
-  const handleAddSprite = (rect?: Rect) => {
+  const handleAddSprite = (rect?: Rect, name?: string) => {
     const newId = `sprite_${Date.now()}`;
     
     let newSpriteRect: Rect;
@@ -206,7 +206,7 @@ export default function SpriteWeaverMain() {
 
     const newSprite: Sprite = {
       id: newId,
-      name: `New Sprite ${sprites.length + 1}`,
+      name: name || `New Sprite ${sprites.length + 1}`,
       rect: {
         x: Math.round(newSpriteRect.x),
         y: Math.round(newSpriteRect.y),
@@ -256,6 +256,55 @@ export default function SpriteWeaverMain() {
     setSelectedSpriteId(newId);
     if (!accordionValue.includes('sprites')) {
       setAccordionValue(v => ['sprites', ...v]);
+    }
+  };
+
+  const handleSlice = () => {
+    if (sliceConfig.type === 'grid-by-cell-size') {
+        const { cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+
+        if (cellWidth <= 0 || cellHeight <= 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Slicing Failed',
+                description: 'Cell Width and Cell Height must be greater than 0.',
+            });
+            return;
+        }
+
+        setSprites([]); // Clear existing sprites
+        setSelectedSpriteId(null);
+        setSelectedForExport(new Set());
+
+        let spriteCount = 0;
+        const newSprites: Sprite[] = [];
+        const baseName = imageInfo?.name.split('.')[0] || 'sprite';
+        
+        for (let y = offsetY; y + cellHeight <= imageSize.height; y += cellHeight + paddingY) {
+            for (let x = offsetX; x + cellWidth <= imageSize.width; x += cellWidth + paddingX) {
+                const rect = { x, y, width: cellWidth, height: cellHeight };
+                const newId = `sprite_${Date.now()}_${spriteCount}`;
+                const newSprite: Sprite = {
+                    id: newId,
+                    name: `${baseName}_${spriteCount}`,
+                    rect,
+                    pivot: { x: rect.width / 2, y: rect.height / 2 },
+                    locked: false,
+                };
+                newSprites.push(newSprite);
+                spriteCount++;
+            }
+        }
+        setSprites(newSprites);
+
+        if (newSprites.length > 0) {
+            setSelectedSpriteId(newSprites[0].id);
+            setAccordionValue(v => [...new Set([...v, 'sprites'])]);
+        }
+        toast({
+            title: 'Slicing Complete',
+            description: `${spriteCount} sprites were created.`,
+        });
     }
   };
   
@@ -453,6 +502,7 @@ export default function SpriteWeaverMain() {
             onAccordionValueChange={setAccordionValue}
             sliceConfig={sliceConfig}
             onSliceConfigChange={handleSliceConfigChange}
+            onSlice={handleSlice}
           />
         </ResizablePanel>
         <ResizableHandle withHandle />

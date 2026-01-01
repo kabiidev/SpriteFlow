@@ -15,7 +15,7 @@ interface WorkspaceProps {
   selectedSpriteId: string | null;
   onSelectSprite: (id: string | null) => void;
   onUpdateSpriteRect: (id: string, rect: Partial<Rect>) => void;
-  onAddSprite: (rect: Rect) => string;
+  onAddSprite: (rect: Rect, name?: string) => string;
   editorSettings: EditorSettings;
   viewState: { zoom: number; pan: { x: number; y: number } };
   onViewStateChange: (state: { zoom: number; pan: { x: number; y: number } }) => void;
@@ -394,33 +394,8 @@ export function Workspace({
   // Unique IDs for SVG definitions.
   const channelFilterId = React.useId();
   const gridPatternId = React.useId();
+  const sliceGridPatternId = React.useId();
   
-  const renderSliceGrid = () => {
-    if (sliceConfig.type !== 'grid-by-cell-size') return null;
-    if (sliceConfig.cellWidth <= 0 || sliceConfig.cellHeight <= 0) return null;
-
-    const rects = [];
-    const { cellWidth, cellHeight, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
-
-    for (let y = offsetY; y + cellHeight <= imageSize.height; y += cellHeight + paddingY) {
-      for (let x = offsetX; x + cellWidth <= imageSize.width; x += cellWidth + paddingX) {
-        rects.push(
-          <rect
-            key={`slice-${x}-${y}`}
-            x={x}
-            y={y}
-            width={cellWidth}
-            height={cellHeight}
-            fill="none"
-            stroke="hsla(217, 91%, 60%, 0.7)"
-            strokeWidth={1 / zoom}
-          />
-        );
-      }
-    }
-    return rects;
-  };
-
   return (
     <div
       ref={containerRef}
@@ -506,6 +481,25 @@ export function Workspace({
                       strokeWidth={1 / zoom}
                     />
                   </pattern>
+
+                  {/* SVG pattern for the slice grid */}
+                  {sliceConfig.type === 'grid-by-cell-size' && sliceConfig.cellWidth > 0 && sliceConfig.cellHeight > 0 && (
+                    <pattern
+                      id={sliceGridPatternId}
+                      x={sliceConfig.offsetX}
+                      y={sliceConfig.offsetY}
+                      width={sliceConfig.cellWidth + sliceConfig.paddingX}
+                      height={sliceConfig.cellHeight + sliceConfig.paddingY}
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <path
+                        d={`M ${sliceConfig.cellWidth} 0 L 0 0 0 ${sliceConfig.cellHeight}`}
+                        fill="none"
+                        stroke="hsla(217, 91%, 60%, 0.7)"
+                        strokeWidth={1 / zoom}
+                      />
+                    </pattern>
+                  )}
               </defs>
             </svg>
             
@@ -544,6 +538,13 @@ export function Workspace({
               </svg>
             )}
 
+            {/* Layer 2.5: The slice grid */}
+            {sliceConfig.type === 'grid-by-cell-size' && (
+              <svg width={imageSize.width} height={imageSize.height} className="absolute top-0 left-0 pointer-events-none">
+                <rect width={imageSize.width} height={imageSize.height} fill={`url(#${sliceGridPatternId})`} />
+              </svg>
+            )}
+
             {/* Layer 3: The selection marquee for creating a new sprite or showing the selected one */}
             <svg 
               className="absolute top-0 left-0 w-full h-full pointer-events-none"
@@ -578,7 +579,6 @@ export function Workspace({
                       />
                    )
                 ))}
-                 {renderSliceGrid()}
             </svg>
 
             {/* Layer 4: The defined sprites and their interaction handles */}
