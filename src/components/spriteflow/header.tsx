@@ -98,38 +98,37 @@ export function SpriteFlowHeader({
           accept="application/json"
           className="hidden"
         />
+      
+        <Menubar className='border-none shadow-none'>
+            <MenubarMenu>
+                <MenubarTrigger>File</MenubarTrigger>
+                <MenubarContent>
+                <MenubarItem onClick={() => imageImportInputRef.current?.click()}>
+                    Import Spritesheet <MenubarShortcut>Ctrl+O</MenubarShortcut>
+                </MenubarItem>
+                <MenubarItem onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
+                    Import JSON
+                </MenubarItem>
+                <MenubarSeparator />
+                <MenubarItem onClick={onExportSprites} disabled={!imageLoaded}>
+                    Export Sprites <MenubarShortcut>Ctrl+S</MenubarShortcut>
+                </MenubarItem>
+                <MenubarItem onClick={onExportJson} disabled={!imageLoaded}>
+                    Export JSON <MenubarShortcut>Ctrl+E</MenubarShortcut>
+                </MenubarItem>
+                </MenubarContent>
+            </MenubarMenu>
+        </Menubar>
+        
         <div className="flex items-center gap-2">
+           <Sheet>
             <Menubar className='border-none shadow-none'>
-                <MenubarMenu>
-                    <MenubarTrigger>File</MenubarTrigger>
-                    <MenubarContent>
-                    <MenubarItem onClick={() => imageImportInputRef.current?.click()}>
-                        Import Spritesheet <MenubarShortcut>Ctrl+O</MenubarShortcut>
-                    </MenubarItem>
-                    <MenubarItem onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
-                        Import JSON
-                    </MenubarItem>
-                    <MenubarSeparator />
-                    <MenubarItem onClick={onExportSprites} disabled={!imageLoaded}>
-                        Export Sprites <MenubarShortcut>Ctrl+S</MenubarShortcut>
-                    </MenubarItem>
-                    <MenubarItem onClick={onExportJson} disabled={!imageLoaded}>
-                        Export JSON <MenubarShortcut>Ctrl+E</MenubarShortcut>
-                    </MenubarItem>
-                    </MenubarContent>
-                </MenubarMenu>
                 <MenubarMenu>
                     <SheetTrigger asChild>
                         <MenubarTrigger>Settings</MenubarTrigger>
                     </SheetTrigger>
                 </MenubarMenu>
-            </Menubar>
-        </div>
-        
-        <div className="flex items-center gap-2">
-           <Sheet>
-            <Menubar className='border-none shadow-none'>
-                 <MenubarMenu>
+                <MenubarMenu>
                     <MenubarTrigger onClick={() => openLink('https://forms.office.com/r/RBBsZBAFwb')}>Feedback</MenubarTrigger>
                 </MenubarMenu>
                 <MenubarMenu>
