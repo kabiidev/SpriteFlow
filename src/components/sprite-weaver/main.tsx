@@ -317,8 +317,8 @@ export default function SpriteWeaverMain() {
               toast({ variant: 'destructive', title: 'Slicing Failed', description: 'Column and Row count must be greater than 0.' });
               return;
           }
-          const availableWidth = imageSize.width - offsetX - paddingX * (columnCount - 1);
-          const availableHeight = imageSize.height - offsetY - paddingY * (rowCount - 1);
+          const availableWidth = imageSize.width - offsetX * 2 - paddingX * (columnCount > 1 ? columnCount - 1 : 0);
+          const availableHeight = imageSize.height - offsetY * 2 - paddingY * (rowCount > 1 ? rowCount - 1 : 0);
           sliceCellWidth = Math.floor(availableWidth / columnCount);
           sliceCellHeight = Math.floor(availableHeight / rowCount);
       }
