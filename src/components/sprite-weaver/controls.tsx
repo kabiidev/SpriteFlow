@@ -35,9 +35,9 @@ export function ControlsPanel({
 }: ControlsPanelProps) {
 
   const handleSliceParamChange = (field: keyof SliceConfig, value: string) => {
-      const numValue = parseInt(value, 10);
+      const numValue = Math.round(parseInt(value, 10));
       if (isNaN(numValue)) return;
-      onSliceConfigChange({ [field]: Math.round(numValue) });
+      onSliceConfigChange({ [field]: numValue });
   }
 
   return (

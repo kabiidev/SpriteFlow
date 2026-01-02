@@ -1,6 +1,6 @@
-# Sprite Weaver
+# SpriteFlow
 
-Sprite Weaver es un editor de hojas de sprites (spritesheets) moderno y basado en web, diseñado para desarrolladores de videojuegos y artistas de pixel art. Proporciona un conjunto de herramientas intuitivas para importar, definir, modificar y exportar sprites desde una única hoja de sprites.
+SpriteFlow es un editor de hojas de sprites (spritesheets) moderno y basado en web, diseñado para desarrolladores de videojuegos y artistas de pixel art. Proporciona un conjunto de herramientas intuitivas para importar, definir, modificar y exportar sprites desde una única hoja de sprites.
 
 ## Novedades y Funcionalidades Actuales
 
@@ -29,5 +29,3 @@ Sprite Weaver es un editor de hojas de sprites (spritesheets) moderno y basado e
 - **Filtros de Visualización:** Inspecciona los canales de color individuales (`R`, `G`, `B`, `A`) de tu spritesheet.
 - **Ajustes del Editor:** Personaliza el color de resaltado de los sprites, el fondo del espacio de trabajo y activa una cuadrícula de píxeles para una alineación perfecta.
 - **Atajos de Teclado:** Acelera tu flujo de trabajo con atajos para las acciones más comunes.
-
-¡Espero que este resumen te sea útil! La aplicación ha avanzado mucho y ahora cuenta con un conjunto de herramientas bastante robusto.

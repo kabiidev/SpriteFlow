@@ -7,7 +7,7 @@ import { Inter } from 'next/font/google';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'Sprite Weaver',
+  title: 'SpriteFlow',
   description: 'A modern sprite sheet editor for game developers.',
 };
 

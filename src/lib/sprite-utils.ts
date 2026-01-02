@@ -1,6 +1,6 @@
 "use client";
 
-import { type Sprite, type Rect, type PivotPreset } from '@/components/sprite-weaver/types';
+import { type Sprite, type Rect, type PivotPreset } from '@/components/spriteflow/types';
 import JSZip from 'jszip';
 
 export function getPivotCoords(preset: PivotPreset, rect: Rect): { x: number; y: number } {

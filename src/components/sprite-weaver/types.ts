@@ -1,43 +1,13 @@
-export type Rect = { x: number; y: number; width: number; height: number };
+'use client';
 
-export type PivotPreset =
-  | 'topLeft' | 'topCenter' | 'topRight'
-  | 'centerLeft' | 'center' | 'centerRight'
-  | 'bottomLeft' | 'bottomCenter' | 'bottomRight';
+import dynamic from 'next/dynamic';
 
-export type Sprite = {
-  id: string;
-  name: string;
-  rect: Rect;
-  pivot: { x: number; y: number };
-  locked: boolean;
-};
+const SpriteFlowMain = dynamic(() => import('@/components/spriteflow/main'), {
+  ssr: false,
+  loading: () => <div className="flex h-screen w-full items-center justify-center bg-background"><p>Loading Editor...</p></div>,
+});
 
-export type TextureFilter = 'point' | 'bilinear';
-export type WorkspaceBackground = 'transparent' | 'white' | 'black';
 
-export type EditorSettings = {
-  textureFilter: TextureFilter;
-  showGrid: boolean;
-  workspaceBackground: WorkspaceBackground;
-  unlockedHoverColor: string;
-  lockedHoverColor: string;
-};
-
-export type Tool = 'select' | 'pan';
-
-export type Channel = 'rgba' | 'r' | 'g' | 'b' | 'a';
-
-export type SliceType = 'none' | 'grid-by-cell-size' | 'grid-by-cell-count';
-
-export type SliceConfig = {
-  type: SliceType;
-  cellWidth: number;
-  cellHeight: number;
-  columnCount: number;
-  rowCount: number;
-  offsetX: number;
-  offsetY: number;
-  paddingX: number;
-  paddingY: number;
+export default function Home() {
+  return <SpriteFlowMain />;
 }

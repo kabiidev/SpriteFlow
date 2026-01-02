@@ -440,7 +440,7 @@ export function Workspace({
               )}
             >
               <div className="text-center">
-                  <img src="/logo.png" alt="Sprite Weaver Logo" className="mx-auto h-48 w-48" />
+                  <img src="/logo.png" alt="SpriteFlow Logo" className="mx-auto h-48 w-48" />
                   <h3 className="mt-4 text-lg font-semibold text-foreground">
                     Drag and drop your spritesheet here
                   </h3>
@@ -594,10 +594,10 @@ export function Workspace({
                   activeTool === 'select' && !sprite.locked && "cursor-move",
                 )}
                 style={{
-                  left: sprite.rect.x,
-                  top: sprite.rect.y,
-                  width: sprite.rect.width,
-                  height: sprite.rect.height,
+                  left: Math.round(sprite.rect.x),
+                  top: Math.round(sprite.rect.y),
+                  width: Math.round(sprite.rect.width),
+                  height: Math.round(sprite.rect.height),
                   boxSizing: 'content-box',
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
