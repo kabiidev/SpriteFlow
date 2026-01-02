@@ -378,31 +378,34 @@ export function Workspace({
     if ((sliceConfig.type !== 'grid-by-cell-size' && sliceConfig.type !== 'grid-by-cell-count') || !imageSize.width || !imageSize.height) {
       return [];
     }
-
+  
+    const { type, cellWidth, cellHeight, columnCount, rowCount, offsetX, offsetY, paddingX, paddingY } = sliceConfig;
+    
     let sliceCellWidth = 0;
     let sliceCellHeight = 0;
-
-    if (sliceConfig.type === 'grid-by-cell-size') {
-      sliceCellWidth = sliceConfig.cellWidth;
-      sliceCellHeight = sliceConfig.cellHeight;
-    } else if (sliceConfig.type === 'grid-by-cell-count') {
-       if (sliceConfig.columnCount <= 0 || sliceConfig.rowCount <= 0) return [];
-       const availableWidth = imageSize.width - sliceConfig.offsetX * 2 - (sliceConfig.columnCount - 1) * sliceConfig.paddingX;
-       const availableHeight = imageSize.height - sliceConfig.offsetY * 2 - (sliceConfig.rowCount - 1) * sliceConfig.paddingY;
-       sliceCellWidth = Math.floor(availableWidth / sliceConfig.columnCount);
-       sliceCellHeight = Math.floor(availableHeight / sliceConfig.rowCount);
+  
+    if (type === 'grid-by-cell-size') {
+      sliceCellWidth = cellWidth;
+      sliceCellHeight = cellHeight;
+    } else if (type === 'grid-by-cell-count') {
+       if (columnCount <= 0 || rowCount <= 0) return [];
+       const availableWidth = imageSize.width - (offsetX * 2) - (paddingX * (columnCount > 1 ? columnCount - 1 : 0));
+       const availableHeight = imageSize.height - (offsetY * 2) - (paddingY * (rowCount > 1 ? rowCount - 1 : 0));
+       sliceCellWidth = Math.floor(availableWidth / columnCount);
+       sliceCellHeight = Math.floor(availableHeight / rowCount);
     }
-
+  
     if (sliceCellWidth <= 0 || sliceCellHeight <= 0) return [];
-
-    const { offsetX, offsetY, paddingX, paddingY } = sliceConfig;
-    
+  
     const cells: Rect[] = [];
-    for (let y = offsetY; y < imageSize.height; y += sliceCellHeight + paddingY) {
-      for (let x = offsetX; x < imageSize.width; x += sliceCellWidth + paddingX) {
-        if (x + sliceCellWidth <= imageSize.width && y + sliceCellHeight <= imageSize.height) {
-          cells.push({ x, y, width: sliceCellWidth, height: sliceCellHeight });
-        }
+    for (let y = offsetY; y + sliceCellHeight <= imageSize.height; y += sliceCellHeight + paddingY) {
+      for (let x = offsetX; x + sliceCellWidth <= imageSize.width; x += sliceCellWidth + paddingX) {
+        cells.push({ 
+          x: Math.round(x), 
+          y: Math.round(y), 
+          width: Math.round(sliceCellWidth), 
+          height: Math.round(sliceCellHeight) 
+        });
       }
     }
     return cells;
@@ -591,10 +594,10 @@ export function Workspace({
                   activeTool === 'select' && !sprite.locked && "cursor-move",
                 )}
                 style={{
-                  left: Math.round(sprite.rect.x),
-                  top: Math.round(sprite.rect.y),
-                  width: Math.round(sprite.rect.width),
-                  height: Math.round(sprite.rect.height),
+                  left: sprite.rect.x,
+                  top: sprite.rect.y,
+                  width: sprite.rect.width,
+                  height: sprite.rect.height,
                   boxSizing: 'content-box',
                 }}
                 onMouseDown={(e) => activeTool === 'select' && handleMouseDown(e, 'move', sprite.id)}
