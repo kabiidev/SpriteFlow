@@ -431,16 +431,16 @@ export function Workspace({
     >
       {/* Welcome message / Drop Zone when no image is loaded */}
       {!image && (
-        <div className="absolute inset-0 flex h-full flex-col items-center justify-center p-8 z-10">
+        <div className="absolute inset-0 flex h-full flex-col items-center justify-center p-8 z-10 gap-8">
+            <img src="/logo.png" alt="SpriteFlow Logo" className="w-auto h-48" />
             <div 
               onClick={onBrowseClick}
               className={cn(
-                "flex flex-col items-center justify-center w-full h-full rounded-lg border-2 border-dashed border-muted-foreground/30 transition-colors cursor-pointer hover:bg-muted/50 hover:border-accent",
+                "flex flex-col items-center justify-center w-full max-w-2xl h-64 rounded-lg border-2 border-dashed border-muted-foreground/30 transition-colors cursor-pointer hover:bg-muted/50 hover:border-accent",
                 isDraggingOver && "border-accent bg-accent/20"
               )}
             >
               <div className="text-center">
-                  <img src="/logo.png" alt="SpriteFlow Logo" className="mx-auto h-48 w-48" />
                   <h3 className="mt-4 text-lg font-semibold text-foreground">
                     Drag and drop your spritesheet here
                   </h3>
