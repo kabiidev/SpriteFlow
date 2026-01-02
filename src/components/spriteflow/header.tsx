@@ -93,7 +93,7 @@ export function SpriteFlowHeader({
         />
         <input
           type="file"
-          ref={jsonImportInputref}
+          ref={jsonImportInputRef}
           onChange={onJsonImport}
           accept="application/json"
           className="hidden"
@@ -119,6 +119,20 @@ export function SpriteFlowHeader({
                     </MenubarContent>
                 </MenubarMenu>
                 <MenubarMenu>
+                    <SheetTrigger asChild>
+                        <MenubarTrigger>Settings</MenubarTrigger>
+                    </SheetTrigger>
+                </MenubarMenu>
+            </Menubar>
+        </div>
+        
+        <div className="flex items-center gap-2">
+           <Sheet>
+            <Menubar className='border-none shadow-none'>
+                 <MenubarMenu>
+                    <MenubarTrigger onClick={() => openLink('https://forms.office.com/r/RBBsZBAFwb')}>Feedback</MenubarTrigger>
+                </MenubarMenu>
+                <MenubarMenu>
                     <MenubarTrigger>Help</MenubarTrigger>
                     <MenubarContent>
                     <MenubarItem onClick={() => setHelpOpen(true)}>
@@ -128,20 +142,6 @@ export function SpriteFlowHeader({
                         Report a Bug
                     </MenubarItem>
                     </MenubarContent>
-                </MenubarMenu>
-            </Menubar>
-        </div>
-        
-        <div className="flex items-center gap-2">
-           <Sheet>
-            <Menubar className='border-none shadow-none'>
-                <MenubarMenu>
-                    <SheetTrigger asChild>
-                        <MenubarTrigger>Settings</MenubarTrigger>
-                    </SheetTrigger>
-                </MenubarMenu>
-                 <MenubarMenu>
-                    <MenubarTrigger onClick={() => openLink('https://forms.office.com/r/RBBsZBAFwb')}>Feedback</MenubarTrigger>
                 </MenubarMenu>
             </Menubar>
             <SheetContent className="flex flex-col">
