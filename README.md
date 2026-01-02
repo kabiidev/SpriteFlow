@@ -1,31 +1,31 @@
 # SpriteFlow
 
-SpriteFlow es un editor de hojas de sprites (spritesheets) moderno y basado en web, diseñado para desarrolladores de videojuegos y artistas de pixel art. Proporciona un conjunto de herramientas intuitivas para importar, definir, modificar y exportar sprites desde una única hoja de sprites.
+SpriteFlow is a modern, web-based spritesheet editor designed for game developers and pixel artists. It provides an intuitive set of tools to import, define, modify, and export sprites from a single spritesheet.
 
-## Novedades y Funcionalidades Actuales
+## Current Features and Functionality
 
-### Gestión de Archivos
-- **Importación de Spritesheet:** Importa fácilmente tus hojas de sprites en formato `PNG` o `JPG` mediante el diálogo de archivos o arrastrando y soltando directamente en el espacio de trabajo.
-- **Importación y Exportación de JSON:** Guarda y carga todas las definiciones de tus sprites (nombre, posición, tamaño, pivote) en un archivo `.json`, permitiéndote mantener la configuración de tus sprites sincronizada con tu proyecto.
-- **Exportación de Sprites:** Exporta los sprites seleccionados como archivos `PNG` individuales. Si seleccionas múltiples sprites, se descargarán automáticamente en un archivo `.zip` organizado.
+### File Management
+- **Spritesheet Import:** Easily import your spritesheets in `PNG` or `JPG` format using the file dialog or by dragging and dropping directly onto the workspace.
+- **JSON Import and Export:** Save and load all your sprite definitions (name, position, size, pivot) in a `.json` file, allowing you to keep your sprite settings synchronized with your project.
+- **Sprite Export:** Export selected sprites as individual `PNG` files. If you select multiple sprites, they will be automatically downloaded in an organized `.zip` file.
 
-### Espacio de Trabajo Interactivo
-- **Navegación Fluida:** Desplázate (Pan) y haz Zoom en el espacio de trabajo con el ratón y atajos de teclado para una inspección detallada.
-- **Creación y Manipulación Directa:** Dibuja rectángulos directamente sobre la hoja de sprites para crear nuevos sprites. Selecciónalos, muévelos y redimensionalos de forma intuitiva con manejadores de control.
-- **Previsualizaciones Visuales:** Observa una previsualización en tiempo real de la cuadrícula de corte antes de aplicar la división.
+### Interactive Workspace
+- **Fluid Navigation:** Pan and Zoom in the workspace with the mouse and keyboard shortcuts for detailed inspection.
+- **Direct Creation and Manipulation:** Draw rectangles directly on the spritesheet to create new sprites. Select, move, and resize them intuitively with control handlers.
+- **Visual Previews:** See a real-time preview of the slicing grid before applying the division.
 
-### Herramientas de División (Slicing)
-- **Grid by Cell Size:** Define el tamaño exacto de cada celda (ancho y alto) y la herramienta generará sprites basados en esa cuadrícula.
-- **Grid by Cell Count:** Especifica cuántas columnas y filas componen tu hoja de sprites y la herramienta calculará el tamaño de cada celda automáticamente.
-- **Offset y Padding:** Ajusta con precisión el punto de inicio de la cuadrícula (offset) y el espacio entre cada sprite (padding) para compatibilidad con cualquier formato de spritesheet.
+### Slicing Tools
+- **Grid by Cell Size:** Define the exact size of each cell (width and height), and the tool will generate sprites based on that grid.
+- **Grid by Cell Count:** Specify how many columns and rows make up your spritesheet, and the tool will automatically calculate the size of each cell.
+- **Offset and Padding:** Precisely adjust the starting point of the grid (offset) and the space between each sprite (padding) for compatibility with any spritesheet format.
 
-### Panel de Propiedades
-- **Edición Detallada:** Modifica el nombre, la posición (`X`, `Y`), las dimensiones (`Ancho`, `Alto`) y el punto de pivote de cada sprite seleccionado.
-- **Bloqueo de Sprites:** Protege sprites individuales contra modificaciones accidentales.
-- **Gestión de Sprites:** Duplica y elimina sprites fácilmente desde la lista de sprites.
+### Properties Panel
+- **Detailed Editing:** Modify the name, position (`X`, `Y`), dimensions (`Width`, `Height`), and pivot point of each selected sprite.
+- **Sprite Locking:** Protect individual sprites from accidental modifications.
+- **Sprite Management:** Easily duplicate and delete sprites from the sprite list.
 
-### Personalización y Visualización
-- **Temas:** Cambia entre temas, claro, oscuro y el de tu sistema operativo.
-- **Filtros de Visualización:** Inspecciona los canales de color individuales (`R`, `G`, `B`, `A`) de tu spritesheet.
-- **Ajustes del Editor:** Personaliza el color de resaltado de los sprites, el fondo del espacio de trabajo y activa una cuadrícula de píxeles para una alineación perfecta.
-- **Atajos de Teclado:** Acelera tu flujo de trabajo con atajos para las acciones más comunes.
+### Customization and Visualization
+- **Themes:** Switch between light, dark, and your operating system's theme.
+- **Display Filters:** Inspect the individual color channels (`R`, `G`, `B`, `A`) of your spritesheet.
+- **Editor Settings:** Customize the sprite highlight color, the workspace background, and enable a pixel grid for perfect alignment.
+- **Keyboard Shortcuts:** Speed up your workflow with shortcuts for the most common actions.
