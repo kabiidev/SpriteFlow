@@ -78,6 +78,10 @@ export function SpriteFlowHeader({
   const { theme, setTheme } = useTheme();
   const [helpOpen, setHelpOpen] = React.useState(false);
 
+  const openLink = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card px-4 md:px-6">
         <input
@@ -89,44 +93,57 @@ export function SpriteFlowHeader({
         />
         <input
           type="file"
-          ref={jsonImportInputRef}
+          ref={jsonImportInputref}
           onChange={onJsonImport}
           accept="application/json"
           className="hidden"
         />
-        <Menubar className='border-none shadow-none'>
-          <MenubarMenu>
-            <MenubarTrigger>File</MenubarTrigger>
-            <MenubarContent>
-              <MenubarItem onClick={() => imageImportInputRef.current?.click()}>
-                Import Spritesheet <MenubarShortcut>Ctrl+O</MenubarShortcut>
-              </MenubarItem>
-              <MenubarItem onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
-                Import JSON
-              </MenubarItem>
-              <MenubarSeparator />
-              <MenubarItem onClick={onExportSprites} disabled={!imageLoaded}>
-                Export Sprites <MenubarShortcut>Ctrl+S</MenubarShortcut>
-              </MenubarItem>
-              <MenubarItem onClick={onExportJson} disabled={!imageLoaded}>
-                Export JSON <MenubarShortcut>Ctrl+E</MenubarShortcut>
-              </MenubarItem>
-            </MenubarContent>
-          </MenubarMenu>
-          <MenubarMenu>
-            <MenubarTrigger>Help</MenubarTrigger>
-            <MenubarContent>
-              <MenubarItem onClick={() => setHelpOpen(true)}>
-                Keyboard Shortcuts
-              </MenubarItem>
-            </MenubarContent>
-          </MenubarMenu>
-          <Sheet>
-            <MenubarMenu>
-                <SheetTrigger asChild>
-                    <MenubarTrigger>Settings</MenubarTrigger>
-                </SheetTrigger>
-            </MenubarMenu>
+        <div className="flex items-center gap-2">
+            <Menubar className='border-none shadow-none'>
+                <MenubarMenu>
+                    <MenubarTrigger>File</MenubarTrigger>
+                    <MenubarContent>
+                    <MenubarItem onClick={() => imageImportInputRef.current?.click()}>
+                        Import Spritesheet <MenubarShortcut>Ctrl+O</MenubarShortcut>
+                    </MenubarItem>
+                    <MenubarItem onClick={() => jsonImportInputRef.current?.click()} disabled={!imageLoaded}>
+                        Import JSON
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem onClick={onExportSprites} disabled={!imageLoaded}>
+                        Export Sprites <MenubarShortcut>Ctrl+S</MenubarShortcut>
+                    </MenubarItem>
+                    <MenubarItem onClick={onExportJson} disabled={!imageLoaded}>
+                        Export JSON <MenubarShortcut>Ctrl+E</MenubarShortcut>
+                    </MenubarItem>
+                    </MenubarContent>
+                </MenubarMenu>
+                <MenubarMenu>
+                    <MenubarTrigger>Help</MenubarTrigger>
+                    <MenubarContent>
+                    <MenubarItem onClick={() => setHelpOpen(true)}>
+                        Keyboard Shortcuts
+                    </MenubarItem>
+                    <MenubarItem onClick={() => openLink('https://forms.office.com/r/FHTVUiuPFh')}>
+                        Report a Bug
+                    </MenubarItem>
+                    </MenubarContent>
+                </MenubarMenu>
+            </Menubar>
+        </div>
+        
+        <div className="flex items-center gap-2">
+           <Sheet>
+            <Menubar className='border-none shadow-none'>
+                <MenubarMenu>
+                    <SheetTrigger asChild>
+                        <MenubarTrigger>Settings</MenubarTrigger>
+                    </SheetTrigger>
+                </MenubarMenu>
+                 <MenubarMenu>
+                    <MenubarTrigger onClick={() => openLink('https://forms.office.com/r/RBBsZBAFwb')}>Feedback</MenubarTrigger>
+                </MenubarMenu>
+            </Menubar>
             <SheetContent className="flex flex-col">
                 <SheetHeader>
                 <SheetTitle>Settings</SheetTitle>
@@ -268,7 +285,7 @@ export function SpriteFlowHeader({
                 </ScrollArea>
             </SheetContent>
             </Sheet>
-        </Menubar>
+        </div>
         
         <AlertDialog open={helpOpen} onOpenChange={setHelpOpen}>
             <AlertDialogContent>
